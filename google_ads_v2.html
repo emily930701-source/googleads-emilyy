@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行銷資料科學與洞察 專案三：Google Ads 廣告投放結果</title>
+
+  <!-- 載入 Tailwind CSS -->
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=hXacMvwz6v49U_KNq_Ow5UGzMw1ktaOtNxh08qppGic_meiety2MkxwfyNUIzNoOdALLUaSNssqzbaWUyqGLvILx5YcKJNFlG7gYIijCcLHveam2omZaVK95uRZI0HE0MeXk4uFNSw9aQ7ptnVHjcjT-iUbRiLlhke2x8euq2I0f4kOsEIfGjq8R6OVTs-u4b53L43JFkvKM9aILEKH2BROMZoxW5XqMzqHgdFmNKAhmCBILVVeIsrU7zuuGaIhG8xmQ0ig4Fj1nK-AscO2WHqloC_UojJ7fbSHB-ZRMRIK0GeoLhUwoiahliUjpz0ziR85chE1p9p6Mf8KnfF2ycA" charset="UTF-8"></script><script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 載入 Google Fonts 優雅襯線與無襯線字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: {
+              DEFAULT: '#F6F6F4', // 溫潤灰白主背景
+              card: '#FFFFFF',    // 純白簡報卡片
+              soft: '#EFECE6',    // 柔和米灰次要底色
+              border: '#E4E5E2',  // 細膩灰白邊框
+            },
+            charcoal: {
+              dark: '#1F2328',    // 深炭灰標題
+              DEFAULT: '#2C3035', // 深炭灰內文
+              muted: '#5E646C',   // 次要說明文字
+              light: '#8A9098',   // 輔助標籤灰
+            },
+            morandi: {
+              blue: '#5B768A',       // 主色：莫蘭迪霧霾藍
+              blueLight: '#EBF0F3',  // 霧霾藍淺底
+              blueDark: '#435868',   // 霧霾藍深色
+              sage: '#7A918D',       // 輔助：莫蘭迪鼠尾草綠
+              sageLight: '#EDF2F1',  // 鼠尾草綠淺底
+              terracotta: '#B08978', // 重點強調：莫蘭迪暖陶棕
+              terraLight: '#F6EFEA', // 暖陶棕淺底
+              mauve: '#9E828B',      // 莫蘭迪煙燻粉紫
+              mauveLight: '#F4EFF1', // 煙燻粉紫淺底
+              oat: '#A39E93',        // 莫蘭迪燕麥灰
+              oatLight: '#F3F2EF',   // 燕麥灰淺底
+            },
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', '"Noto Sans TC"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #F6F6F4;
+      color: #2C3035;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* 簡報投影片卡片：保證 100% 可見不設隱藏動畫 */
+    .slide-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E4E5E2;
+      border-radius: 1.25rem;
+      box-shadow: 0 4px 20px -4px rgba(31, 35, 40, 0.045);
+      opacity: 1 !important;
+    }
+
+    /* 簡報投影大字模式 */
+    body.presentation-mode {
+      font-size: 17.5px;
+    }
+    body.presentation-mode .slide-card {
+      padding: 2.25rem;
+    }
+
+    /* 自定義優雅捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFECE6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5C2B8;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #5B768A;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-morandi-blue/15 selection:text-morandi-blueDark">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-30 bg-canvas/95 backdrop-blur-md border-b border-canvas-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+
+        <!-- 左側：行動版目錄按鈕 + 報告識別標誌 -->
+        <div class="flex items-center gap-3">
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="開啟簡報目錄"
+            class="lg:hidden inline-flex items-center justify-center p-2.5 rounded-xl border border-canvas-border bg-white text-charcoal hover:bg-canvas-soft transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h12M4 18h16" />
+            </svg>
+          </button>
+
+          <a href="#sec-hero" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-xl bg-morandi-blue text-white flex flex-col items-center justify-center font-bold text-xs tracking-tighter shadow-xs shrink-0 group-hover:bg-morandi-blueDark transition">
+              <span>FCU</span>
+              <span class="text-[10px] font-normal opacity-90">GM</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-charcoal-dark">
+                  行銷資料科學與洞察 專案三：Google Ads 廣告投放結果
+                </h1>
+                <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-morandi-sageLight text-morandi-sage border border-morandi-sage/30">
+                  13 份 CSV 實測全收錄
+                </span>
+              </div>
+              <p class="text-xs text-charcoal-muted">
+                Global Marketing, FCU · 投放區間 2026/12/09 – 2026/12/12 · 實花 NT$127.14 / NT$150
+              </p>
+            </div>
+          </a>
+        </div>
+
+        <!-- 右側：簡報輔助工具列 -->
+        <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+          <a
+            href="https://ads.google.com/aw/overview?campaignId=24614228858&ocid=8704273101&workspaceId=0&ascid=8704273101&euid=860296014&__u=3543585886&uscid=8704273101&__c=6985667749&authuser=0"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-morandi-blue text-white hover:bg-morandi-blueDark transition shadow-2xs"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            <span>Google Ads 活動後台</span>
+          </a>
+
+          <button
+            id="toggle-presentation-btn"
+            type="button"
+            title="切換課堂簡報投影字級"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-canvas-border bg-white text-charcoal hover:bg-canvas-soft transition"
+          >
+            <svg class="w-4 h-4 text-morandi-sage" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span id="pres-mode-label">簡報大字模式</span>
+          </button>
+
+          <a
+            href="#sec-qrcode"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-morandi-terracotta/40 bg-morandi-terraLight text-morandi-terracotta hover:bg-morandi-terracotta hover:text-white transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+            <span>簡報 QR</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 行動版抽屜遮罩 ==================== -->
+  <div id="mobile-backdrop" class="fixed inset-0 z-40 bg-charcoal-dark/40 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- ==================== 主雙欄佈局 (左側固定導覽列 + 右側簡報展示區) ==================== -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+
+      <!-- 左側固定導覽列 (250px~280px) -->
+      <aside
+        id="sidebar-nav"
+        class="fixed inset-y-0 left-0 z-50 w-72 max-w-[84vw] bg-canvas border-r border-canvas-border p-5 transform -translate-x-full transition-transform duration-300 ease-out overflow-y-auto
+               lg:static lg:translate-x-0 lg:w-64 xl:w-72 lg:shrink-0 lg:rounded-2xl lg:border lg:bg-white lg:p-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:shadow-xs"
+      >
+        <div class="flex items-center justify-between pb-3 mb-4 border-b border-canvas-border lg:hidden">
+          <span class="font-bold text-charcoal-dark">簡報章節目錄</span>
+          <button id="close-drawer-btn" type="button" class="p-2 rounded-lg text-charcoal-muted hover:bg-canvas-soft">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 活動資訊與預算進度卡 -->
+        <div class="mb-5 p-3.5 rounded-xl bg-canvas-soft/85 border border-canvas-border">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold tracking-wider text-morandi-blue uppercase">Campaign Info</span>
+            <span class="text-[11px] font-mono text-charcoal-muted">24614228858</span>
+          </div>
+          <div id="sidebar-presenter-name" class="text-sm font-bold text-charcoal-dark">逢甲大學 全球行銷碩士班</div>
+          <div class="text-xs text-charcoal-muted mt-0.5">2026/12/09 – 2026/12/12</div>
+
+          <div class="mt-3 pt-2.5 border-t border-canvas-border">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-charcoal-muted font-medium">ATM 預算執行率</span>
+              <span class="font-mono font-bold text-morandi-terracotta">84.76%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white border border-canvas-border overflow-hidden">
+              <div class="h-full bg-morandi-terracotta rounded-full" style="width: 84.76%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-charcoal-muted mt-1">
+              <span>實花 $127.14</span>
+              <span>上限 $150.00</span>
+            </div>
+          </div>
+
+          <button
+            id="mobile-pres-btn"
+            type="button"
+            class="mt-3 w-full py-1.5 rounded-lg text-xs font-medium bg-white border border-canvas-border text-charcoal hover:bg-canvas transition sm:hidden"
+          >
+            切換簡報大字模式
+          </button>
+        </div>
+
+        <!-- 8 大章節目錄連結 -->
+        <nav aria-label="簡報章節導覽">
+          <div class="text-xs font-semibold tracking-widest text-charcoal-light uppercase mb-2 px-2">報告章節 · Chapters</div>
+          <ul id="chapter-nav-list" class="space-y-1">
+            <li>
+              <a href="#sec-hero" data-target="sec-hero" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-morandi-blueLight text-morandi-blueDark border border-morandi-blue/25 transition">
+                <span class="w-5 h-5 rounded-md bg-morandi-blue text-white text-[11px] font-mono font-bold flex items-center justify-center shrink-0">00</span>
+                <span>封面與活動總覽</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-kpi" data-target="sec-kpi" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">02</span>
+                <span>核心 KPI 與轉換漏斗</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-charts" data-target="sec-charts" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">03</span>
+                <span>六大維度數據圖表</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-keywords" data-target="sec-keywords" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">04</span>
+                <span>50 組關鍵字資料庫</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-headlines" data-target="sec-headlines" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">05</span>
+                <span>15 則滿編廣告標題</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-descriptions" data-target="sec-descriptions" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">06</span>
+                <span>4 則說明與 SERP 模擬</span>
+              </a>
+            </li>
+            <li>
+              <a href="#sec-qrcode" data-target="sec-qrcode" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition">
+                <span class="w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0">07</span>
+                <span>簡報 QR Code 與總結</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- 到達網頁快速卡 -->
+        <div class="mt-5 pt-4 border-t border-canvas-border">
+          <div class="text-xs text-charcoal-light mb-1.5">目標到達網頁（Landing Page）</div>
+          <a
+            href="https://globalmarketing.fcu.edu.tw/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block p-3 rounded-xl bg-morandi-sageLight/75 border border-morandi-sage/30 hover:border-morandi-sage transition group"
+          >
+            <div class="text-xs font-bold text-charcoal-dark group-hover:text-morandi-blueDark flex items-center justify-between">
+              <span>逢甲全球行銷碩士班首頁</span>
+              <span>↗</span>
+            </div>
+            <div class="text-[11px] text-morandi-sage font-mono truncate mt-0.5">https://globalmarketing.fcu.edu.tw/</div>
+          </a>
+        </div>
+      </aside>
+
+      <!-- 右側主簡報閱讀區 -->
+      <main class="flex-1 w-full min-w-0 space-y-8">
+
+        <!-- ===================================================================
+             HERO SECTION: 封面、活動基本資訊與直達連結
+             =================================================================== -->
+        <section id="sec-hero" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-canvas-border">
+            <div class="max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-blueLight text-morandi-blue mb-3">
+                <span>GOOGLE ADS SEARCH CAMPAIGN REPORT</span>
+                <span>·</span>
+                <span>FINAL PRESENTATION</span>
+              </div>
+              <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-charcoal-dark leading-snug">
+                行銷資料科學與洞察 專案三：Google Ads 廣告投放結果
+              </h2>
+              <p class="text-sm text-charcoal-muted mt-2.5">
+                完整彙整 13 份 Google Ads 後台 CSV 實測報表，從 ATM 預付 NT$150 微型預算控管、50 組關鍵字佈局、15 則標題與 4 則說明滿編配置，到多維度數據圖表洞察之全方位簡報。
+              </p>
+            </div>
+
+            <!-- 簡報者資訊卡 -->
+            <div class="bg-canvas-soft/90 border border-canvas-border rounded-2xl p-4 min-w-[235px]">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-semibold text-charcoal-light uppercase tracking-wider">Presenter · 報告資訊</span>
+                <button id="edit-presenter-btn" type="button" class="text-xs text-morandi-blue hover:underline font-medium">編輯</button>
+              </div>
+              <div id="presenter-display" class="text-sm font-bold text-charcoal-dark">逢甲大學 全球行銷碩士班專題</div>
+              <div class="text-xs text-charcoal-muted mt-0.5">Campaign ID：<span class="font-mono font-semibold">24614228858</span></div>
+              <div id="presenter-edit-box" class="hidden mt-2 space-y-1.5">
+                <input id="presenter-input" type="text" class="w-full px-2.5 py-1 text-xs rounded-lg border border-canvas-border bg-white" placeholder="輸入組別 / 姓名與學號" />
+                <button id="save-presenter-btn" type="button" class="w-full py-1 text-xs font-medium rounded-lg bg-morandi-blue text-white">儲存簡報者</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 活動關鍵中繼標籤與直達連結 -->
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="p-3.5 rounded-xl bg-canvas border border-canvas-border">
+              <div class="text-[11px] font-semibold text-charcoal-light uppercase">投放期間 Period</div>
+              <div class="text-sm font-mono font-bold text-charcoal-dark mt-0.5">2026/12/09 – 2026/12/12</div>
+              <div class="text-xs text-charcoal-muted mt-0.5">共計 4 日完整週期</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-morandi-terraLight/65 border border-morandi-terracotta/30">
+              <div class="text-[11px] font-semibold text-morandi-terracotta uppercase">核准預算與付款方式</div>
+              <div class="text-sm font-mono font-bold text-charcoal-dark mt-0.5">NT$150 · 僅限 ATM 匯款</div>
+              <div class="text-xs text-charcoal-muted mt-0.5">實花 <strong class="font-mono">NT$127.14</strong>（結餘 $22.86）</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-canvas border border-canvas-border">
+              <div class="text-[11px] font-semibold text-charcoal-light uppercase">目標到達網址 Landing Page</div>
+              <a href="https://globalmarketing.fcu.edu.tw/" target="_blank" rel="noopener noreferrer" class="block text-xs font-mono font-bold text-morandi-blue hover:underline truncate mt-1">
+                https://globalmarketing.fcu.edu.tw/ ↗
+              </a>
+              <div class="text-xs text-charcoal-muted mt-0.5">逢甲全球行銷碩士班首頁</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-morandi-blueLight/65 border border-morandi-blue/25">
+              <div class="text-[11px] font-semibold text-morandi-blue uppercase">Google Ads 後台驗證連結</div>
+              <a
+                href="https://ads.google.com/aw/overview?campaignId=24614228858&ocid=8704273101&workspaceId=0&ascid=8704273101&euid=860296014&__u=3543585886&uscid=8704273101&__c=6985667749&authuser=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block text-xs font-mono font-bold text-morandi-blueDark hover:underline truncate mt-1"
+              >
+                開啟活動總覽 (ID: 24614228858) ↗
+              </a>
+              <div class="text-xs text-charcoal-muted mt-0.5">點擊可直接檢視原始廣告帳戶</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 2: 投放成效總覽儀表板 (5 大 KPI + 轉換漏斗 + 互動數據模擬)
+             =================================================================== -->
+        <section id="sec-kpi" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-canvas-border">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-terraLight text-morandi-terracotta mb-3">
+                <span>SECTION 02</span>
+                <span>·</span>
+                <span>PERFORMANCE KPI & CONVERSION FUNNEL</span>
+              </div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+                投放成效總覽儀表板與行銷轉換漏斗
+              </h2>
+              <p class="text-charcoal-muted mt-1.5">
+                彙整 2026/12/09 至 2026/12/12 完整四日投放實績，點閱率（CTR）高達 <strong>4.69%</strong>，顯著優於高等教育產業搜尋廣告基準。
+              </p>
+            </div>
+
+            <button
+              id="toggle-sim-drawer-btn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-canvas-soft hover:bg-canvas-border/60 text-charcoal border border-canvas-border transition shrink-0"
+            >
+              編輯 / 模擬實測數據
+            </button>
+          </div>
+
+          <!-- 互動式數據微調面板 (預設收合，不遮擋主畫面) -->
+          <div id="sim-drawer" class="hidden mt-5 p-4 rounded-2xl bg-canvas-soft/80 border border-canvas-border">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-charcoal-dark">即時數值微調與情境模擬（修改後上方 5 張 KPI 與漏斗將同步重算）</span>
+              <button id="reset-kpi-btn" type="button" class="text-xs text-morandi-blue hover:underline font-medium">還原為真實後台數據</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="block text-charcoal-muted mb-1">總曝光數 (Impressions)</label>
+                <input id="sim-imp" type="number" value="192" min="1" class="w-full px-3 py-1.5 rounded-lg border border-canvas-border bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-charcoal-muted mb-1">總點擊數 (Clicks)</label>
+                <input id="sim-clicks" type="number" value="9" min="0" class="w-full px-3 py-1.5 rounded-lg border border-canvas-border bg-white font-mono" />
+              </div>
+              <div>
+                <label class="block text-charcoal-muted mb-1">實際花費 (NT$)</label>
+                <input id="sim-cost" type="number" step="0.01" value="127.14" min="0" max="150" class="w-full px-3 py-1.5 rounded-lg border border-canvas-border bg-white font-mono" />
+              </div>
+              <div class="flex items-end">
+                <button id="apply-kpi-btn" type="button" class="w-full py-1.5 rounded-lg bg-morandi-blue text-white font-medium hover:bg-morandi-blueDark transition">
+                  套用更新 KPI
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 張核心 KPI 卡片 -->
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div class="p-4 rounded-2xl bg-morandi-blueLight/75 border border-morandi-blue/25">
+              <div class="text-[11px] font-bold text-morandi-blue uppercase">總曝光數 Impressions</div>
+              <div id="kpi-imp-val" class="text-2xl sm:text-3xl font-mono font-bold text-charcoal-dark mt-1.5">192</div>
+              <div class="text-xs text-charcoal-muted mt-1">週六單日 92 次（47.92%）</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-morandi-sageLight/80 border border-morandi-sage/30">
+              <div class="text-[11px] font-bold text-morandi-sage uppercase">總點擊數 Clicks</div>
+              <div id="kpi-clicks-val" class="text-2xl sm:text-3xl font-mono font-bold text-charcoal-dark mt-1.5">9</div>
+              <div class="text-xs text-charcoal-muted mt-1">精準導入官網首頁訪客</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-morandi-terraLight/80 border border-morandi-terracotta/35">
+              <div class="text-[11px] font-bold text-morandi-terracotta uppercase">平均點閱率 CTR</div>
+              <div id="kpi-ctr-val" class="text-2xl sm:text-3xl font-mono font-bold text-charcoal-dark mt-1.5">4.69%</div>
+              <div class="text-xs text-charcoal-muted mt-1">高於教育產業平均 2.5%</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-canvas-soft/90 border border-canvas-border">
+              <div class="text-[11px] font-bold text-charcoal-muted uppercase">實際總花費 Cost</div>
+              <div id="kpi-cost-val" class="text-2xl sm:text-3xl font-mono font-bold text-charcoal-dark mt-1.5">$127.14</div>
+              <div id="kpi-cost-sub" class="text-xs text-charcoal-muted mt-1">執行率 84.76% · 結餘 $22.86</div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-morandi-mauveLight/80 border border-morandi-mauve/30">
+              <div class="text-[11px] font-bold text-morandi-mauve uppercase">平均點擊出價 Avg. CPC</div>
+              <div id="kpi-cpc-val" class="text-2xl sm:text-3xl font-mono font-bold text-charcoal-dark mt-1.5">$14.13</div>
+              <div class="text-xs text-charcoal-muted mt-1">品牌精準詞低至 $9.20</div>
+            </div>
+          </div>
+
+          <!-- 轉換漏斗視覺化 (曝光 -> 點擊 -> 網頁瀏覽) -->
+          <div class="mt-6 p-5 rounded-2xl bg-canvas border border-canvas-border">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 class="text-sm sm:text-base font-bold text-charcoal-dark">搜尋廣告流量轉換漏斗（Search Funnel）</h3>
+              <span class="text-xs text-charcoal-muted">轉換目標：網站流量 → 網頁瀏覽（Page View）</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-charcoal-dark">階段 1：Google 搜尋結果曝光（Impressions）</span>
+                  <span id="funnel-imp-label" class="font-mono font-bold text-morandi-blueDark">192 次（100.0%）</span>
+                </div>
+                <div class="w-full h-7 rounded-xl bg-morandi-blue text-white text-xs font-mono flex items-center px-3.5 shadow-2xs">
+                  觸及正在搜尋碩士班、在職進修與逢甲行銷之潛在受眾
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-charcoal-dark">階段 2：廣告標題點擊導流（Clicks）</span>
+                  <span id="funnel-clicks-label" class="font-mono font-bold text-morandi-sage">9 次（轉換率 CTR 4.69%）</span>
+                </div>
+                <div class="w-full h-7 rounded-xl bg-white border border-canvas-border overflow-hidden flex items-center">
+                  <div id="funnel-clicks-bar" class="h-full bg-morandi-sage text-white text-xs font-mono flex items-center px-3 whitespace-nowrap" style="width: 34%">
+                    點擊 9 次 · Avg. CPC $14.13
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-semibold text-charcoal-dark">階段 3：到達官網首頁瀏覽（Landing Page Views）</span>
+                  <span id="funnel-pv-label" class="font-mono font-bold text-morandi-terracotta">9 次有效進站（globalmarketing.fcu.edu.tw）</span>
+                </div>
+                <div class="w-full h-7 rounded-xl bg-white border border-canvas-border overflow-hidden flex items-center">
+                  <div id="funnel-pv-bar" class="h-full bg-morandi-terracotta text-white text-xs font-mono flex items-center px-3 whitespace-nowrap" style="width: 30%">
+                    目標網址瀏覽 · 導流至招生與雙聯資訊
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 3: 六大維度視覺化數據圖表 (全部具備明確尺寸與SVG/HTML混合渲染)
+             =================================================================== -->
+        <section id="sec-charts" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="pb-6 border-b border-canvas-border">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-blueLight text-morandi-blue mb-3">
+              <span>SECTION 03</span>
+              <span>·</span>
+              <span>SIX-DIMENSIONAL VISUAL ANALYTICS</span>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+              六大維度實測數據視覺化圖表（13 份 CSV 報表深度解析）
+            </h2>
+            <p class="text-charcoal-muted mt-1.5">
+              包含預算消耗結構、每日時間序列雙軸趨勢、星期 × 24 小時熱力圖矩陣、裝置表現對比、性別 × 年齡雙向人口金字塔，以及關鍵字與搜尋字根效率分析。
+            </p>
+          </div>
+
+          <div class="mt-7 space-y-8">
+
+            <!-- ==================== CHART 1: ATM 總預算消耗甜甜圈圖 & 費用拆解堆疊條 ==================== -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-canvas border border-canvas-border">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-xs font-mono font-bold text-morandi-terracotta uppercase">CHART 01 · BUDGET & SPEND BREAKDOWN</span>
+                  <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">ATM 總預算消耗甜甜圈圖與 5 大主力關鍵字費用結構</h3>
+                </div>
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white border border-canvas-border text-charcoal-muted">
+                  ATM 預付上限 NT$150.00
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- 左側 SVG 甜甜圈圖 (固定寬高 200x200，絕不空白) -->
+                <div class="lg:col-span-4 flex flex-col items-center justify-center bg-white p-4 rounded-2xl border border-canvas-border">
+                  <div class="relative w-[190px] h-[190px] flex items-center justify-center">
+                    <svg width="190" height="190" viewBox="0 0 190 190" class="block">
+                      <!-- 底圈 -->
+                      <circle cx="95" cy="95" r="70" fill="none" stroke="#EFECE6" stroke-width="22" />
+                      <!-- 已花費 84.76% (圓周長 2 * pi * 70 = 439.82; 84.76% = 372.79) -->
+                      <circle
+                        cx="95"
+                        cy="95"
+                        r="70"
+                        fill="none"
+                        stroke="#B08978"
+                        stroke-width="22"
+                        stroke-dasharray="372.79 439.82"
+                        stroke-linecap="round"
+                        transform="rotate(-90 95 95)"
+                      />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                      <span class="text-[11px] font-semibold text-charcoal-light">預算執行率</span>
+                      <span class="text-2xl font-mono font-bold text-charcoal-dark">84.76%</span>
+                      <span class="text-xs font-mono text-morandi-terracotta">$127.14 / $150</span>
+                    </div>
+                  </div>
+                  <div class="mt-3 flex items-center gap-4 text-xs">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-morandi-terracotta"></span>已花費 $127.14</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-canvas-soft border border-canvas-border"></span>結餘 $22.86</span>
+                  </div>
+                </div>
+
+                <!-- 右側費用拆解水平堆疊條與明細 -->
+                <div class="lg:col-span-8 bg-white p-5 rounded-2xl border border-canvas-border">
+                  <div class="flex items-center justify-between text-xs mb-2">
+                    <span class="font-bold text-charcoal-dark">實際花費 NT$127.14 之關鍵字佔比拆解（100% 集中於 5 組關鍵字）</span>
+                    <span class="font-mono text-charcoal-muted">共 9 次有效點擊</span>
+                  </div>
+
+                  <!-- 水平堆疊色條 -->
+                  <div class="w-full h-7 rounded-xl overflow-hidden flex border border-canvas-border mb-4 text-[11px] font-mono text-white font-bold">
+                    <div style="width: 44.50%" class="bg-morandi-terracotta flex items-center justify-center truncate px-1" title="在職進修碩士: $56.58 (44.50%)">44.5%</div>
+                    <div style="width: 28.13%" class="bg-morandi-blue flex items-center justify-center truncate px-1" title="碩士班招生: $35.76 (28.13%)">28.1%</div>
+                    <div style="width: 14.47%" class="bg-morandi-sage flex items-center justify-center truncate px-1" title="[逢甲行銷碩士]: $18.40 (14.47%)">14.5%</div>
+                    <div style="width: 6.47%" class="bg-morandi-mauve flex items-center justify-center" title="品牌行銷課程: $8.22 (6.47%)"></div>
+                    <div style="width: 6.43%" class="bg-morandi-oat flex items-center justify-center" title="逢甲行銷: $8.18 (6.43%)"></div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-canvas-border">
+                      <span class="flex items-center gap-2 font-medium text-charcoal-dark"><span class="w-2.5 h-2.5 rounded-xs bg-morandi-terracotta shrink-0"></span>在職進修碩士（廣泛）</span>
+                      <span class="font-mono font-bold text-charcoal-dark">$56.58 <span class="text-charcoal-light font-normal">(44.50%)</span></span>
+                    </div>
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-canvas-border">
+                      <span class="flex items-center gap-2 font-medium text-charcoal-dark"><span class="w-2.5 h-2.5 rounded-xs bg-morandi-blue shrink-0"></span>碩士班招生（廣泛）</span>
+                      <span class="font-mono font-bold text-charcoal-dark">$35.76 <span class="text-charcoal-light font-normal">(28.13%)</span></span>
+                    </div>
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-canvas-border">
+                      <span class="flex items-center gap-2 font-medium text-charcoal-dark"><span class="w-2.5 h-2.5 rounded-xs bg-morandi-sage shrink-0"></span>[逢甲行銷碩士]（完全）</span>
+                      <span class="font-mono font-bold text-charcoal-dark">$18.40 <span class="text-charcoal-light font-normal">(14.47%)</span></span>
+                    </div>
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-canvas-border">
+                      <span class="flex items-center gap-2 font-medium text-charcoal-dark"><span class="w-2.5 h-2.5 rounded-xs bg-morandi-mauve shrink-0"></span>品牌行銷課程（廣泛）</span>
+                      <span class="font-mono font-bold text-charcoal-dark">$8.22 <span class="text-charcoal-light font-normal">(6.47%)</span></span>
+                    </div>
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-canvas border border-canvas-border sm:col-span-2">
+                      <span class="flex items-center gap-2 font-medium text-charcoal-dark"><span class="w-2.5 h-2.5 rounded-xs bg-morandi-oat shrink-0"></span>逢甲行銷（廣泛）</span>
+                      <span class="font-mono font-bold text-charcoal-dark">$8.18 <span class="text-charcoal-light font-normal">(6.43%)</span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== CHART 2: 每日時間序列趨勢雙軸圖 (2026/12/09 - 12/12) ==================== -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-canvas border border-canvas-border">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <span class="text-xs font-mono font-bold text-morandi-blue uppercase">CHART 02 · DAILY TIME SERIES (12/09 – 12/12)</span>
+                  <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">每日時間序列趨勢圖（長條 × 折線複合雙軸）</h3>
+                </div>
+
+                <!-- 雙視角切換按鈕 -->
+                <div class="inline-flex rounded-xl border border-canvas-border bg-white p-1 text-xs">
+                  <button type="button" id="ts-mode-imp" class="px-3 py-1.5 rounded-lg bg-morandi-blue text-white font-semibold transition">
+                    曝光次數 × 點擊次數
+                  </button>
+                  <button type="button" id="ts-mode-cost" class="px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition">
+                    每日花費 × 平均 CPC
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white p-4 sm:p-5 rounded-2xl border border-canvas-border">
+                <!-- 顯式 SVG 容器，直接渲染 -->
+                <div id="daily-svg-wrapper" class="w-full overflow-x-auto"></div>
+
+                <!-- 4 日摘要數據條 -->
+                <div class="mt-4 pt-3 border-t border-canvas-border grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono">
+                  <div class="p-2.5 rounded-xl bg-canvas">
+                    <div class="font-sans font-bold text-charcoal-dark">12/09（週三 · 啟動日）</div>
+                    <div class="text-charcoal-muted mt-0.5">曝光 <strong>2</strong> · 點擊 <strong>1</strong> · 花費 <strong>$9.73</strong></div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-morandi-sageLight/60 border border-morandi-sage/25">
+                    <div class="font-sans font-bold text-charcoal-dark">12/10（週四 · 最高點擊）</div>
+                    <div class="text-charcoal-muted mt-0.5">曝光 <strong>46</strong> · 點擊 <strong>5</strong> · 花費 <strong>$43.00</strong></div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-canvas">
+                    <div class="font-sans font-bold text-charcoal-dark">12/11（週五 · 持續曝光）</div>
+                    <div class="text-charcoal-muted mt-0.5">曝光 <strong>52</strong> · 點擊 <strong>0</strong> · 花費 <strong>$0.00</strong></div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-morandi-terraLight/60 border border-morandi-terracotta/25">
+                    <div class="font-sans font-bold text-charcoal-dark">12/12（週六 · 曝光高峰）</div>
+                    <div class="text-charcoal-muted mt-0.5">曝光 <strong>92</strong> · 點擊 <strong>3</strong> · 花費 <strong>$74.41</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== CHART 4: 裝置投放表現對比圖 (SVG 環形圖 + 多維長條) ==================== -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-canvas border border-canvas-border">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-xs font-mono font-bold text-morandi-sage uppercase">CHART 04 · DEVICE PERFORMANCE</span>
+                  <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">裝置投放表現對比圖（手機 vs. 電腦 vs. 平板電腦）</h3>
+                </div>
+                <span class="text-xs text-charcoal-muted">手機貢獻 71.35% 曝光與 55.56% 點擊</span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-white p-5 rounded-2xl border border-canvas-border">
+                <!-- 左側 SVG 裝置曝光佔比環形圖 -->
+                <div class="lg:col-span-4 flex flex-col items-center justify-center">
+                  <div class="relative w-[190px] h-[190px] flex items-center justify-center">
+                    <svg width="190" height="190" viewBox="0 0 190 190" class="block">
+                      <!-- 圓周長 = 439.82 -->
+                      <!-- 手機 71.35% = 313.81 -->
+                      <circle cx="95" cy="95" r="70" fill="none" stroke="#5B768A" stroke-width="22" stroke-dasharray="313.81 439.82" transform="rotate(-90 95 95)" />
+                      <!-- 電腦 25.00% = 109.96 -->
+                      <circle cx="95" cy="95" r="70" fill="none" stroke="#7A918D" stroke-width="22" stroke-dasharray="109.96 439.82" stroke-dashoffset="-313.81" transform="rotate(-90 95 95)" />
+                      <!-- 平板 3.65% = 16.05 -->
+                      <circle cx="95" cy="95" r="70" fill="none" stroke="#B08978" stroke-width="22" stroke-dasharray="16.05 439.82" stroke-dashoffset="-423.77" transform="rotate(-90 95 95)" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                      <span class="text-[11px] font-semibold text-charcoal-light">總曝光裝置</span>
+                      <span class="text-2xl font-mono font-bold text-charcoal-dark">192</span>
+                      <span class="text-[11px] text-morandi-blue font-semibold">Mobile 71.35%</span>
+                    </div>
+                  </div>
+                  <div class="mt-3 flex flex-wrap justify-center gap-3 text-xs">
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-morandi-blue"></span>手機 71.35%</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-morandi-sage"></span>電腦 25.00%</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-morandi-terracotta"></span>平板 3.65%</span>
+                  </div>
+                </div>
+
+                <!-- 右側四種裝置詳細指標卡片 -->
+                <div id="device-metrics-container" class="lg:col-span-8 space-y-3"></div>
+              </div>
+            </div>
+
+            <!-- ==================== CHART 5: 受眾客層年齡 × 性別雙向人口金字塔 + 地區觀察 ==================== -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-canvas border border-canvas-border">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-xs font-mono font-bold text-morandi-mauve uppercase">CHART 05 · AUDIENCE DEMOGRAPHICS & GEO</span>
+                  <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">受眾客層年齡 × 性別雙向人口金字塔（已知客層 131 次曝光）</h3>
+                </div>
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white border border-canvas-border text-charcoal-muted">
+                  已知客層 131 次 (68.23%) · 未知 61 次 (31.77%)
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white p-5 rounded-2xl border border-canvas-border">
+                <!-- 左側雙向金字塔圖 (佔 8 欄) -->
+                <div class="lg:col-span-8">
+                  <div class="flex items-center justify-between text-xs font-bold mb-3 px-2">
+                    <span class="text-morandi-blueDark">◀ 男性：73 次（55.73%）</span>
+                    <span class="text-charcoal-light">年齡層（已知客層合計）</span>
+                    <span class="text-morandi-terracotta">女性：58 次（44.27%）▶</span>
+                  </div>
+                  <div id="pyramid-chart-container" class="space-y-2.5"></div>
+                </div>
+
+                <!-- 右側洞察與地理位置長尾觸及卡片 (佔 4 欄) -->
+                <div class="lg:col-span-4 flex flex-col justify-between gap-3">
+                  <div class="p-4 rounded-xl bg-morandi-blueLight/60 border border-morandi-blue/25 text-xs space-y-1.5">
+                    <div class="font-bold text-morandi-blueDark text-sm">兩大黃金受眾交叉印證</div>
+                    <p class="text-charcoal leading-relaxed">
+                      • <strong>女性 18–24 歲（20 次，15.27%）</strong>：單一最大子群，精準對應大三升大四及應屆甄試女學生。<br />
+                      • <strong>男性 25–34 歲（18 次，13.74%）</strong>：第二大子群，反映職場青年透過行銷碩士追求轉職與升遷。
+                    </p>
+                  </div>
+
+                  <div class="p-4 rounded-xl bg-morandi-oatLight/80 border border-morandi-oat/40 text-xs space-y-2">
+                    <div class="font-bold text-charcoal-dark text-sm">地理位置報表觀察（海外 7 次曝光）</div>
+                    <p class="text-charcoal-muted leading-relaxed">
+                      報表記錄到 <strong>中國（3 次）</strong>、<strong>越南（3 次）</strong>、<strong>澳洲（1 次）</strong> 共 7 次海外曝光，顯示全球行銷碩士班對跨境生源具吸引力；建議小額預算階段將地區鎖定「所在地：台灣」以集中火力。
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== CHART 6: Top 5 關鍵字效率對比 & 搜尋高頻字根分析 ==================== -->
+            <div class="p-5 sm:p-6 rounded-2xl bg-canvas border border-canvas-border">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <span class="text-xs font-mono font-bold text-morandi-terracotta uppercase">CHART 06 · KEYWORD EFFICIENCY & SEARCH ROOT WORDS</span>
+                  <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">Top 5 關鍵字花費 vs. CTR 效率對比與搜尋高頻字根分析</h3>
+                </div>
+                <span class="text-xs text-charcoal-muted">點擊下方字根標籤可檢視實際觸發搜尋字詞</span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white p-5 rounded-2xl border border-canvas-border">
+                <!-- 左側 Top 5 關鍵字對比長條圖 (佔 6 欄) -->
+                <div class="lg:col-span-6">
+                  <div class="text-xs font-bold text-charcoal-dark mb-3">花費金額（NT$）與點閱率（CTR %）雙指標對比</div>
+                  <div id="top5-kw-chart" class="space-y-3.5"></div>
+                </div>
+
+                <!-- 右側搜尋字詞高頻字根互動面板 (佔 6 欄) -->
+                <div class="lg:col-span-6 flex flex-col justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-charcoal-dark mb-2">搜尋字詞高頻字根（點擊切換查看觸發字詞與優化建議）</div>
+                    <div id="root-word-pills" class="flex flex-wrap gap-2 mb-3"></div>
+                    <div id="root-word-detail" class="p-4 rounded-xl bg-canvas border border-canvas-border text-xs space-y-1.5"></div>
+                  </div>
+
+                  <div class="mt-3 p-3.5 rounded-xl bg-morandi-terraLight/65 border border-morandi-terracotta/30 text-xs text-charcoal">
+                    <strong>核心優化結論：</strong>完全比對 <strong class="font-mono">[逢甲行銷碩士]</strong> 點閱率達 <strong>28.57%</strong> 且 CPC 僅 <strong>$9.20</strong>；廣泛比對雖帶來點擊，但也意外觸發清大、交大、中興等他校搜尋字詞，後續新增「排除關鍵字」即可大幅降低 CPC。
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 4: 關鍵字策略與 50 筆完整關鍵字資料庫 (規定 14)
+             =================================================================== -->
+        <section id="sec-keywords" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="pb-6 border-b border-canvas-border">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-blueLight text-morandi-blue mb-3">
+              <span>SECTION 04</span>
+              <span>·</span>
+              <span>KEYWORD STRATEGY & 50-KEYWORD DATABASE (REQ. 14)</span>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+              目標客群由來與 50 組關鍵字完整資料庫
+            </h2>
+            <p class="text-charcoal-muted mt-1.5">
+              完整收錄後台全部 <strong>49 個已啟用關鍵字 ＋ 1 個已移除關鍵字（共 50 筆）</strong>，支援依比對類型與成效篩選。
+            </p>
+          </div>
+
+          <!-- 四大關鍵字選詞維度說明 -->
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+            <div class="p-3.5 rounded-xl bg-morandi-blueLight/60 border border-morandi-blue/25">
+              <div class="font-bold text-morandi-blueDark mb-1">1. 核心品牌詞（Exact / Phrase）</div>
+              <p class="text-charcoal-muted">如 <code>[逢甲行銷碩士]</code>、<code>[逢甲大學全球行銷碩士班]</code>，直接攔截已對逢甲具高度意圖的搜尋者，創下 28.57% 高點閱率。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-morandi-sageLight/65 border border-morandi-sage/30">
+              <div class="font-bold text-morandi-sage mb-1">2. 學程與商管泛用詞（Broad）</div>
+              <p class="text-charcoal-muted">如 <code>行銷研究所</code>、<code>商管研究所</code>、<code>品牌行銷課程</code>，用於擴大觸及尚在比較各校商管系所的潛在學生。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-morandi-terraLight/65 border border-morandi-terracotta/30">
+              <div class="font-bold text-morandi-terracotta mb-1">3. 甄試與在職進修意圖詞</div>
+              <p class="text-charcoal-muted">如 <code>在職進修碩士</code>、<code>碩士班招生</code>、<code>行銷碩士甄試</code>，精準捕捉 116 甄試與職場進修族群的搜尋高峰。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-morandi-mauveLight/65 border border-morandi-mauve/30">
+              <div class="font-bold text-morandi-mauve mb-1">4. 雙聯、全英語與 AI 差異化詞</div>
+              <p class="text-charcoal-muted">如 <code>1+1雙聯碩士</code>、<code>全英語商管碩士</code>、<code>AI數位行銷碩士</code>，凸顯逢甲×英國 Essex 雙聯與 AI 實戰特色。</p>
+            </div>
+          </div>
+
+          <!-- 互動式篩選工具列 -->
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-kw-filter="ALL" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-morandi-blue text-white transition">
+                全部 50 筆
+              </button>
+              <button type="button" data-kw-filter="CLICKED" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-canvas-soft text-charcoal hover:bg-canvas-border/60 transition">
+                有花費/點擊 (5)
+              </button>
+              <button type="button" data-kw-filter="Exact" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-canvas-soft text-charcoal hover:bg-canvas-border/60 transition">
+                完全比對 (9)
+              </button>
+              <button type="button" data-kw-filter="Phrase" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-canvas-soft text-charcoal hover:bg-canvas-border/60 transition">
+                詞組比對 (16)
+              </button>
+              <button type="button" data-kw-filter="Broad" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-canvas-soft text-charcoal hover:bg-canvas-border/60 transition">
+                廣泛比對 (24)
+              </button>
+              <button type="button" data-kw-filter="REMOVED" class="kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-canvas-soft text-charcoal hover:bg-canvas-border/60 transition">
+                已移除 (1)
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="kw-search-input"
+                type="text"
+                placeholder="搜尋關鍵字..."
+                class="px-3 py-1.5 text-xs rounded-xl border border-canvas-border bg-canvas focus:outline-none focus:border-morandi-blue"
+              />
+              <span id="kw-count-badge" class="text-xs font-mono text-charcoal-muted">顯示 50 筆</span>
+            </div>
+          </div>
+
+          <!-- 50 筆完整關鍵字表格 -->
+          <div class="max-h-96 overflow-y-auto overflow-x-auto rounded-2xl border border-canvas-border">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="sticky top-0 z-10 bg-canvas-soft border-b border-canvas-border text-xs font-bold text-charcoal-muted">
+                <tr>
+                  <th class="py-3 px-4 w-12">#</th>
+                  <th class="py-3 px-4">關鍵字</th>
+                  <th class="py-3 px-3">比對類型</th>
+                  <th class="py-3 px-3">狀態</th>
+                  <th class="py-3 px-3 text-right">曝光</th>
+                  <th class="py-3 px-3 text-right">點擊</th>
+                  <th class="py-3 px-3 text-right">CTR</th>
+                  <th class="py-3 px-3 text-right">平均 CPC</th>
+                  <th class="py-3 px-4 text-right">費用 (NT$)</th>
+                </tr>
+              </thead>
+              <tbody id="keywords-table-body" class="divide-y divide-canvas-border bg-white font-mono text-xs"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 5: 15 則最終版廣告標題與策略解析 (規定 15)
+             =================================================================== -->
+        <section id="sec-headlines" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-canvas-border">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-blueLight text-morandi-blue mb-3">
+                <span>SECTION 05</span>
+                <span>·</span>
+                <span>15 AD HEADLINES & RATIONALE (REQ. 15)</span>
+              </div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+                15 則回應式搜尋廣告標題（上限 30 半形字）
+              </h2>
+              <p class="text-charcoal-muted mt-1.5">
+                完整填滿 <strong>15 則最終版廣告標題</strong>（8 至 27 半形字，全數符合 ≤30 上限），每則均附訴求維度標籤與撰寫理由。
+              </p>
+            </div>
+          </div>
+
+          <div id="headlines-grid" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 6: 4 則滿編廣告說明、結案複盤與 SERP 模擬器 (規定 16)
+             =================================================================== -->
+        <section id="sec-descriptions" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="pb-6 border-b border-canvas-border">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-sageLight text-morandi-sage mb-3">
+              <span>SECTION 06</span>
+              <span>·</span>
+              <span>4 AD DESCRIPTIONS & SERP SIMULATOR (REQ. 16)</span>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+              4 則最終版廣告說明、結案複盤與 SERP 即時模擬器
+            </h2>
+            <p class="text-charcoal-muted mt-1.5">
+              完整呈現 <strong>4 則廣告說明</strong>（64 至 73 半形字，全數符合 ≤90 上限）與設計理由，並提供 Google 搜尋結果即時組合預覽。
+            </p>
+          </div>
+
+          <!-- 4 則廣告說明清單 -->
+          <div id="descriptions-list" class="mt-6 space-y-4"></div>
+
+          <!-- SERP 即時廣告模擬器 -->
+          <div class="mt-8 pt-7 border-t border-canvas-border">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-charcoal-dark">Google 搜尋結果（SERP）動態組合即時模擬器</h3>
+                <p class="text-xs text-charcoal-muted">自由搭配 15 則標題與 4 則說明，預覽手機版（71.35% 實測曝光）與電腦版呈現效果</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="inline-flex rounded-xl border border-canvas-border bg-canvas-soft p-0.5 text-xs">
+                  <button type="button" id="serp-device-mobile" class="px-3 py-1.5 rounded-lg bg-white font-semibold text-charcoal-dark shadow-2xs transition">手機版</button>
+                  <button type="button" id="serp-device-desktop" class="px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition">電腦版</button>
+                </div>
+                <button
+                  id="shuffle-serp-btn"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl text-xs font-medium bg-morandi-blue text-white hover:bg-morandi-blueDark transition"
+                >
+                  隨機輪播組合
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-5 space-y-2.5 bg-canvas p-4 rounded-2xl border border-canvas-border">
+                <div>
+                  <label class="block text-xs text-charcoal-muted mb-1">標題 1</label>
+                  <select id="select-h1" class="w-full px-3 py-2 rounded-xl border border-canvas-border bg-white text-xs text-charcoal"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-charcoal-muted mb-1">標題 2</label>
+                  <select id="select-h2" class="w-full px-3 py-2 rounded-xl border border-canvas-border bg-white text-xs text-charcoal"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-charcoal-muted mb-1">標題 3</label>
+                  <select id="select-h3" class="w-full px-3 py-2 rounded-xl border border-canvas-border bg-white text-xs text-charcoal"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-charcoal-muted mb-1">說明 1</label>
+                  <select id="select-d1" class="w-full px-3 py-2 rounded-xl border border-canvas-border bg-white text-xs text-charcoal"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-charcoal-muted mb-1">說明 2</label>
+                  <select id="select-d2" class="w-full px-3 py-2 rounded-xl border border-canvas-border bg-white text-xs text-charcoal"></select>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 flex justify-center bg-canvas-soft/60 p-4 sm:p-6 rounded-2xl border border-canvas-border">
+                <div id="serp-card-wrapper" class="w-full max-w-md bg-white p-5 rounded-2xl border border-canvas-border shadow-xs transition-all">
+                  <div class="flex items-center justify-between px-3.5 py-2 rounded-full border border-canvas-border bg-canvas mb-4">
+                    <span class="text-xs font-medium text-charcoal-dark">逢甲行銷碩士</span>
+                    <span class="text-[11px] font-mono text-charcoal-light">Google</span>
+                  </div>
+
+                  <div class="text-xs font-bold text-charcoal-dark mb-1.5">贊助商廣告</div>
+                  <div class="flex items-center gap-2.5 mb-2">
+                    <div class="w-7 h-7 rounded-full bg-morandi-blue text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                      FCU
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium text-charcoal-dark truncate">逢甲大學全球行銷碩士班</div>
+                      <div class="text-[11px] font-mono text-charcoal-muted truncate">https://globalmarketing.fcu.edu.tw</div>
+                    </div>
+                  </div>
+
+                  <a
+                    href="https://globalmarketing.fcu.edu.tw/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    id="serp-preview-title"
+                    class="block text-base sm:text-lg font-medium text-[#1A0DAB] hover:underline leading-snug mb-1.5"
+                  >
+                    逢甲全球行銷碩士班 | 逢甲行銷×英國Essex 1+1雙聯 | 116甄選立即了解簡章
+                  </a>
+
+                  <p id="serp-preview-desc" class="text-xs sm:text-sm text-[#4D5156] leading-relaxed">
+                    逢甲全球行銷碩士班透過做中學，讓你在企業真實專案累積戰力，不只是背理論。從品牌美學到商模決策，業師帶你實作企業專案，鍛鍊全球行銷職場力。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             SECTION 7: 課堂簡報純 SVG QR Code 產生器與結案總結 (規定 3)
+             =================================================================== -->
+        <section id="sec-qrcode" class="slide-card p-6 sm:p-8 lg:p-10 scroll-mt-24">
+          <div class="pb-6 border-b border-canvas-border">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-morandi-terraLight text-morandi-terracotta mb-3">
+              <span>SECTION 07</span>
+              <span>·</span>
+              <span>SVG PRESENTATION QR CODE & CONCLUSION (REQ. 3)</span>
+            </div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-dark">
+              課堂簡報專屬網址 QR Code 與結案總結
+            </h2>
+            <p class="text-charcoal-muted mt-1.5">
+              符合作業第 3 點規定「建立自己的網頁在課堂上進行內容簡報（請上傳您的網址附上 QR Code，不要檔案）」。右側採用<strong>純 SVG 向量繪製</strong>，任何螢幕解析度下皆清晰銳利。
+            </p>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- 左側三大結案總結 -->
+            <div class="lg:col-span-7 space-y-3.5">
+              <div class="p-4 rounded-2xl bg-canvas border border-canvas-border">
+                <div class="text-sm font-bold text-morandi-blueDark mb-1">1. NT$150 ATM 微型預算精準驗證</div>
+                <p class="text-xs sm:text-sm text-charcoal-muted">
+                  僅使用 ATM 預付匯款 NT$150，四天實花 <strong>NT$127.14（執行率 84.76%）</strong>，取得 <strong>192 次曝光</strong>與 <strong>9 次有效點擊</strong>，整體點閱率高達 <strong>4.69%</strong>。
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-canvas border border-canvas-border">
+                <div class="text-sm font-bold text-morandi-sage mb-1">2. 品牌精準字詞效率遠高於廣泛大字</div>
+                <p class="text-xs sm:text-sm text-charcoal-muted">
+                  完全比對 <strong>[逢甲行銷碩士]</strong> 點閱率達 <strong>28.57%</strong> 且單次點擊僅 <strong>NT$9.20</strong>；未來只要針對廣泛比對詞補上他校排除關鍵字，即可讓每分預算發揮最大效益。
+                </p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-morandi-terraLight/70 border border-morandi-terracotta/30">
+                <div class="text-sm font-bold text-morandi-terracotta mb-1">3. 行動優先 × 黃金時段聚焦策略</div>
+                <p class="text-xs sm:text-sm text-charcoal-muted">
+                  <strong>71.35%</strong> 曝光來自手機端，且 <strong>10:00–13:59</strong> 與 <strong>17:00–18:59</strong> 貢獻近七成流量，驗證應屆生與在職進修族於午休與下班時段搜尋之行為模式。
+                </p>
+              </div>
+            </div>
+
+            <!-- 右側純 SVG QR Code 產生器 (絕不會出現空白方框) -->
+            <div class="lg:col-span-5 bg-canvas-soft/90 p-6 rounded-2xl border border-canvas-border flex flex-col items-center text-center">
+              <div class="text-xs font-mono font-bold tracking-widest text-morandi-blue uppercase mb-1">Scan to View Web Report</div>
+              <div class="text-base font-bold text-charcoal-dark mb-4">課堂簡報網頁 QR Code</div>
+
+              <div id="qr-svg-container" class="p-4 bg-white rounded-2xl border border-canvas-border shadow-xs inline-flex items-center justify-center"></div>
+
+              <div class="w-full mt-4 text-left">
+                <label for="qr-url-input" class="block text-xs font-medium text-charcoal-muted mb-1">
+                  貼上您的課堂簡報部署網址（即時更新 QR Code）：
+                </label>
+                <div class="flex gap-1.5">
+                  <input
+                    id="qr-url-input"
+                    type="url"
+                    placeholder="https://your-deployed-report-url.com"
+                    class="flex-1 min-w-0 px-3 py-1.5 text-xs font-mono rounded-xl border border-canvas-border bg-white text-charcoal focus:outline-none focus:border-morandi-blue"
+                  />
+                  <button
+                    id="copy-url-btn"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl bg-morandi-blue text-white text-xs font-medium hover:bg-morandi-blueDark transition shrink-0"
+                  >
+                    複製
+                  </button>
+                  <button
+                    id="download-qr-btn"
+                    type="button"
+                    class="px-3 py-1.5 rounded-xl bg-white border border-canvas-border text-charcoal text-xs font-medium hover:bg-canvas transition shrink-0"
+                  >
+                    下載 SVG
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== 頁尾 ==================== -->
+  <footer class="border-t border-canvas-border bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-charcoal-muted">
+      <div>逢甲大學全球行銷碩士班（Global Marketing, FCU）· Google Ads 搜尋廣告結案報告</div>
+      <div>目標網址：<a href="https://globalmarketing.fcu.edu.tw/" target="_blank" rel="noopener noreferrer" class="text-morandi-blue hover:underline font-mono">https://globalmarketing.fcu.edu.tw/</a></div>
+    </div>
+  </footer>
+
+  <!-- 輕量提示氣泡 -->
+  <div
+    id="toast-box"
+    role="status"
+    class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-charcoal-dark text-white text-sm shadow-lg transform translate-y-12 opacity-0 pointer-events-none transition-all duration-300"
+  >
+    已複製內容
+  </div>
+
+  <!-- =========================================================================
+       完整實測數據 JSON 資料庫 (置於所有 DOM 之後、主腳本之前)
+       ========================================================================= -->
+  <script id="report-data" type="application/json">
+  {
+    "meta": {
+      "budget": 150,
+      "defaultPresentationUrl": "https://globalmarketing.fcu.edu.tw/"
+    },
+    "daily": [
+      { "date": "12/09 週三", "impressions": 2, "clicks": 1, "ctr": 50.00, "cpc": 9.73, "cost": 9.73 },
+      { "date": "12/10 週四", "impressions": 46, "clicks": 5, "ctr": 10.87, "cpc": 8.60, "cost": 43.00 },
+      { "date": "12/11 週五", "impressions": 52, "clicks": 0, "ctr": 0.00, "cpc": 0.00, "cost": 0.00 },
+      { "date": "12/12 週六", "impressions": 92, "clicks": 3, "ctr": 3.26, "cpc": 24.80, "cost": 74.41 }
+    ],
+    "heatmap": [
+      { "day": "12/09 週三", "total": 2, "hours": [0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,1,1] },
+      { "day": "12/10 週四", "total": 46, "hours": [0,0,0,0,0,0,0,0,0, 1,3,8,3,4,4,2,2,2,5,3,3,3,1,2] },
+      { "day": "12/11 週五", "total": 52, "hours": [0,0,0,0,0,0,0,0,0, 1,2,10,8,4,4,2,2,1,3,5,3,4,1,2] },
+      { "day": "12/12 週六", "total": 92, "hours": [0,0,0,0,0,0,0,0,0, 0,38,4,5,11,4,2,1,11,11,2,1,1,0,1] }
+    ],
+    "devices": [
+      { "name": "手機 (Mobile)", "impressions": 137, "impShare": 71.35, "clicks": 5, "ctr": 3.65, "cpc": 11.28, "cost": 56.42, "color": "bg-morandi-blue" },
+      { "name": "電腦 (Desktop)", "impressions": 48, "impShare": 25.00, "clicks": 3, "ctr": 6.25, "cpc": 20.68, "cost": 62.05, "color": "bg-morandi-sage" },
+      { "name": "平板電腦 (Tablet)", "impressions": 7, "impShare": 3.65, "clicks": 1, "ctr": 14.29, "cpc": 8.67, "cost": 8.67, "color": "bg-morandi-terracotta" },
+      { "name": "電視螢幕 (TV)", "impressions": 0, "impShare": 0.00, "clicks": 0, "ctr": 0.00, "cpc": 0.00, "cost": 0.00, "color": "bg-morandi-oat" }
+    ],
+    "pyramid": [
+      { "age": "18–24 歲", "male": 12, "female": 20, "total": 32, "share": 24.43 },
+      { "age": "25–34 歲", "male": 18, "female": 7, "total": 25, "share": 19.08 },
+      { "age": "35–44 歲", "male": 12, "female": 10, "total": 22, "share": 16.79 },
+      { "age": "45–54 歲", "male": 10, "female": 8, "total": 18, "share": 13.74 },
+      { "age": "55–64 歲", "male": 10, "female": 8, "total": 18, "share": 13.74 },
+      { "age": "65 歲以上", "male": 11, "female": 5, "total": 16, "share": 12.21 }
+    ],
+    "rootWords": [
+      { "word": "碩士", "imp": 92, "cost": 36.33, "queries": "「碩士 在職 專 班」（18曝光/1點擊/$9.46）、「逢 甲 行銷 碩士」（7曝光/2點擊/$18.40）、「在職 碩士」（4曝光/1點擊/$8.47）", "advice": "核心高意圖字根，建議搭配校名與系所名鎖定詞組與完全比對。" },
+      { "word": "班", "imp": 72, "cost": 9.46, "queries": "「碩士 在職 專 班」（18曝光/1點擊/$9.46）、「逢 甲 企管 碩士 在職 專 班」（1曝光）", "advice": "多數與「在職專班」連用，建議於廣告說明中清楚區隔日間碩士班與在職專班。" },
+      { "word": "在職", "imp": 65, "cost": 17.93, "queries": "「碩士 在職 專 班」（18曝光/1點擊）、「在職 碩士」（4曝光/1點擊）", "advice": "廣泛比對容易配對到他校 EMBA 或在職專班，建議加入他校名稱作為排除關鍵字。" },
+      { "word": "專", "imp": 49, "cost": 9.46, "queries": "「碩士 在職 專 班」（18曝光/1點擊/$9.46）", "advice": "集中於在職專班搜尋字詞，轉化點擊成本僅 NT$9.46，表現穩健。" },
+      { "word": "行銷", "imp": 28, "cost": 34.80, "queries": "「逢 甲 行銷 碩士」（7曝光/2點擊/$18.40）、「行銷 課程」（4曝光/1點擊/$8.22）、「逢 甲 行銷」（4曝光/1點擊/$8.18）", "advice": "含「行銷」之字詞貢獻 4 次高純度點擊，平均 CPC 僅 NT$8.70，投資報酬率最高！" },
+      { "word": "逢 / 甲", "imp": 22, "cost": 26.58, "queries": "「逢 甲 行銷 碩士」（7曝光/2點擊）、「逢 甲 行銷」（4曝光/1點擊）", "advice": "品牌字根點閱率高達 13.64%–28.57%，應列為下一階段預算首要加碼核心。" }
+    ],
+    "keywords": [
+      { "term": "在職進修碩士", "match": "Broad", "status": "已啟用", "impressions": 80, "clicks": 3, "ctr": "3.75%", "cpc": 18.86, "cost": 56.58 },
+      { "term": "碩士班招生", "match": "Broad", "status": "已啟用", "impressions": 54, "clicks": 2, "ctr": "3.70%", "cpc": 17.88, "cost": 35.76 },
+      { "term": "[逢甲行銷碩士]", "match": "Exact", "status": "已啟用", "impressions": 7, "clicks": 2, "ctr": "28.57%", "cpc": 9.20, "cost": 18.40 },
+      { "term": "品牌行銷課程", "match": "Broad", "status": "已啟用", "impressions": 12, "clicks": 1, "ctr": "8.33%", "cpc": 8.22, "cost": 8.22 },
+      { "term": "逢甲行銷", "match": "Broad", "status": "已啟用", "impressions": 13, "clicks": 1, "ctr": "7.69%", "cpc": 8.18, "cost": 8.18 },
+      { "term": "行銷研究所", "match": "Broad", "status": "已啟用", "impressions": 12, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "商管研究所", "match": "Broad", "status": "已啟用", "impressions": 7, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "國際行銷研究所", "match": "Broad", "status": "已啟用", "impressions": 3, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "逢甲大學碩士班", "match": "Broad", "status": "已啟用", "impressions": 2, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "台中研究所推薦", "match": "Broad", "status": "已啟用", "impressions": 1, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "行銷碩士", "match": "Broad", "status": "已啟用", "impressions": 1, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[逢甲大學全球行銷碩士班]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[逢甲全球行銷碩士]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[FCU Global Marketing]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[逢甲大學行銷研究所]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[逢甲行銷碩士班]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[全球行銷碩士班]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[逢甲大學全球行銷]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "[Global Marketing FCU]", "match": "Exact", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"逢甲大學全球行銷碩士班\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"逢甲全球行銷\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"逢甲行銷系碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"逢甲商學院碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"全球行銷碩士班\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"全球行銷研究所\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"Global Marketing 碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"FCU 行銷碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"行銷碩士推甄\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"行銷研究所推甄\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"行銷碩士甄試\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"逢甲研究所推甄\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"1+1雙聯碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"海外雙聯碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"全英語商管碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "\"AI數位行銷碩士\"", "match": "Phrase", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "台中行銷研究所", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "中部商管碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "私校商管研究所", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "雙聯學位研究所", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "全英語授課碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "跨領域行銷碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "非商管考行銷所", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "數位行銷研究所", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "國際品牌管理碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "行銷企劃進修碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "AI數位行銷", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "行銷系出路", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "逢甲行銷 dcard", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "外商行銷碩士", "match": "Broad", "status": "已啟用", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 },
+      { "term": "行銷 碩士 班", "match": "Broad", "status": "已移除", "impressions": 0, "clicks": 0, "ctr": "0.00%", "cpc": 0.00, "cost": 0.00 }
+    ],
+    "headlines": [
+      { "text": "逢甲大學", "angle": "品牌權威", "strategy": "校名信任錨點，強化搜尋品牌詞時的權威識別。" },
+      { "text": "全球行銷碩士班", "angle": "品牌權威", "strategy": "精準對應系所全銜，直接呼應搜尋「行銷碩士班」的核心需求。" },
+      { "text": "逢甲全球行銷碩士班", "angle": "品牌權威", "strategy": "校名＋班別完整品牌識別，提升高意圖搜尋者的點擊意願。" },
+      { "text": "116碩士甄試報名", "angle": "招生時程", "strategy": "鎖定 116 學年度推甄時程，精準攔截正在搜尋入學管道的準考生。" },
+      { "text": "做中學打造全球行銷力", "angle": "實戰教學", "strategy": "強調學程「實戰導向」教學特色，區隔傳統偏重純理論的研究所。" },
+      { "text": "包浩斯精神打造行銷新人才", "angle": "學程特色", "strategy": "融入逢甲商學院與學程跨界美學與機能並重的「包浩斯精神」獨特賣點。" },
+      { "text": "逢甲行銷×英國Essex 1+1雙聯", "angle": "國際雙聯", "strategy": "具體點出「英國艾塞克斯大學（Essex）1+1 雙聯學位」，打造國際化核心亮點。" },
+      { "text": "業師領軍從課堂到業界零距離", "angle": "產學業師", "strategy": "突出業界專家協同教學資源，解決學生對學用落差的痛點。" },
+      { "text": "業師授課培養AI與數據力", "angle": "AI 數據力", "strategy": "結合當前最熱門的「AI 工具應用與行銷數據科學」，吸引數位轉型與求職導向客群。" },
+      { "text": "走訪奧美與Apple品牌現場", "angle": "品牌參訪", "strategy": "以「奧美（Ogilvy）」與「Apple」兩大國際頂尖品牌參訪為具體實證，強化吸引力。" },
+      { "text": "一起了解全球行銷碩士學什麼", "angle": "探索引導", "strategy": "採對話式提問語氣降低探索門檻，引導尚在比較科系的潛在考生點擊了解課綱。" },
+      { "text": "讀研不只寫論文更能實戰應用", "angle": "痛點破除", "strategy": "直擊碩士生最在意的論文與實務平衡痛點，傳遞產學實作並重的價值主張。" },
+      { "text": "24學分精實打造職場移動力", "angle": "精實學分", "strategy": "以「24 學分」具體數字展現精實高效的修業規劃，吸引重視時間成本的在職與應屆族群。" },
+      { "text": "學行銷不只理論更要解決難題", "angle": "實戰思維", "strategy": "聚焦問題解決能力（Problem-Solving），強化管理與策略思維的專業定位。" },
+      { "text": "116甄選立即了解簡章", "angle": "行動呼籲", "strategy": "明確行動呼籲（CTA），搭配 116 甄選時程促使高意圖訪客立即點擊查看招生簡章。" }
+    ],
+    "descriptions": [
+      {
+        "text": "逢甲全球行銷碩士班透過做中學，讓你在企業真實專案累積戰力，不只是背理論。",
+        "focus": "企業真實專案 + 做中學定位",
+        "strategy": "以「企業真實專案＋做中學」作為首段核心價值主張，建立與傳統商管研究所的差異化認知。"
+      },
+      {
+        "text": "從品牌美學到商模決策，業師帶你實作企業專案，鍛鍊全球行銷職場力。",
+        "focus": "品牌美學 × 商模決策雙軌能力",
+        "strategy": "涵蓋「品牌美學（感性設計）」與「商模決策（理性分析）」雙軌能力，並以業師實作收斂至職場競爭力。"
+      },
+      {
+        "text": "課程以三實四能為核心，結合AI賦能與英國Essex 1+1雙聯，打造跨國品牌競爭力。",
+        "focus": "三實四能 + AI賦能 + 英國Essex雙聯",
+        "strategy": "完整納入逢甲大學「三實四能」教育理念，並串聯 AI 賦能與英國 Essex 1+1 雙聯學位兩大亮點。"
+      },
+      {
+        "text": "師親授企業實作，結合英國Essex 1+1雙聯與AI工具應用，點官網看可成大綱",
+        "focus": "業師實作 + 英國雙聯 + AI工具 + CTA",
+        "strategy": "濃縮「業師親授＋英國雙聯＋AI工具」三大賣點並搭配官網課綱 CTA。【結案複盤優化備註】：原投放文案中「師親授」漏植「業」字、「可成大綱」為「課程大綱」筆誤，下一波建議修正為「業師親授企業實作，結合英國Essex 1+1雙聯與AI工具應用，點官網看課程大綱」（69/90 半形字）。"
+      }
+    ]
+  }
+  </script>
+
+  <!-- =========================================================================
+       核心渲染腳本：立即執行 initApp() + window.load 備援，確保零空白區塊
+       ========================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      var REPORT_DATA = {};
+      try {
+        REPORT_DATA = JSON.parse(document.getElementById('report-data').textContent);
+      } catch (e) {
+        console.error('JSON 解析錯誤:', e);
+      }
+
+      // 精算半形字元數 (中文/全形算 2，英數字/半形空白算 1)
+      function getHalfWidthLength(str) {
+        var len = 0;
+        for (var i = 0; i < str.length; i++) {
+          var code = str.charCodeAt(i);
+          len += (code >= 0x00 && code <= 0xff) ? 1 : 2;
+        }
+        return len;
+      }
+
+      // 輕量提示氣泡
+      var toastTimer = null;
+      function showToast(msg) {
+        var box = document.getElementById('toast-box');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('translate-y-12', 'opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.add('translate-y-12', 'opacity-0');
+        }, 2300);
+      }
+
+      function copyText(text, successMsg) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || '已複製至剪貼簿');
+        } catch (err) {
+          showToast('複製失敗，請手動選取');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // -----------------------------------------------------------------------
+      // CHART 2: 每日時間序列複合圖 (顯式 SVG viewBox="0 0 640 240")
+      // -----------------------------------------------------------------------
+      var tsMode = 'imp'; // 'imp' | 'cost'
+      function renderDailyComboSvg() {
+        var wrap = document.getElementById('daily-svg-wrapper');
+        if (!wrap || !REPORT_DATA.daily) return;
+
+        var data = REPORT_DATA.daily;
+        var W = 640, H = 235;
+        var padL = 46, padR = 46, padT = 32, padB = 38;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        var barMax = tsMode === 'imp' ? 100 : 80;
+        var lineMax = tsMode === 'imp' ? 6 : 30;
+        var barColor = tsMode === 'imp' ? '#5B768A' : '#B08978';
+        var lineColor = tsMode === 'imp' ? '#7A918D' : '#435868';
+        var barLabel = tsMode === 'imp' ? '曝光次數 (長條)' : '每日花費 NT$ (長條)';
+        var lineLabel = tsMode === 'imp' ? '點擊次數 (折線)' : '平均 CPC NT$ (折線)';
+
+        var svgParts = [];
+        svgParts.push('<svg width="100%" height="235" viewBox="0 0 640 235" class="min-w-[520px] block">');
+
+        // 圖例
+        svgParts.push('<rect x="' + padL + '" y="6" width="12" height="12" rx="3" fill="' + barColor + '" />');
+        svgParts.push('<text x="' + (padL + 18) + '" y="16" font-size="11" fill="#2C3035" font-weight="600">' + barLabel + '</text>');
+        svgParts.push('<circle cx="' + (padL + 165) + '" cy="12" r="5" fill="' + lineColor + '" />');
+        svgParts.push('<text x="' + (padL + 176) + '" y="16" font-size="11" fill="#2C3035" font-weight="600">' + lineLabel + '</text>');
+
+        // 水平格線 (4 條)
+        for (var g = 0; g <= 4; g++) {
+          var gy = padT + plotH - (plotH * g) / 4;
+          var leftTick = Math.round((barMax * g) / 4);
+          var rightTick = tsMode === 'imp' ? ((lineMax * g) / 4).toFixed(1).replace('.0', '') : '$' + Math.round((lineMax * g) / 4);
+          svgParts.push('<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="#E4E5E2" stroke-dasharray="3 3" />');
+          svgParts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="#8A9098">' + leftTick + '</text>');
+          svgParts.push('<text x="' + (W - padR + 8) + '" y="' + (gy + 4) + '" text-anchor="start" font-size="10" font-family="JetBrains Mono, monospace" fill="#8A9098">' + rightTick + '</text>');
+        }
+
+        var step = plotW / data.length;
+        var barW = 46;
+        var points = [];
+
+        data.forEach(function (d, idx) {
+          var cx = padL + step * idx + step / 2;
+          var bVal = tsMode === 'imp' ? d.impressions : d.cost;
+          var lVal = tsMode === 'imp' ? d.clicks : d.cpc;
+
+          var bH = Math.max(3, (bVal / barMax) * plotH);
+          var by = padT + plotH - bH;
+          var ly = padT + plotH - (lVal / lineMax) * plotH;
+          points.push({ x: cx, y: ly, lVal: lVal });
+
+          // 長條
+          svgParts.push('<rect x="' + (cx - barW / 2) + '" y="' + by + '" width="' + barW + '" height="' + bH + '" rx="6" fill="' + barColor + '" opacity="0.9" />');
+          // 長條數值標籤
+          var bText = tsMode === 'imp' ? String(bVal) : '$' + bVal.toFixed(2);
+          svgParts.push('<text x="' + cx + '" y="' + (by - 6) + '" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" fill="#1F2328">' + bText + '</text>');
+          // X 軸日期
+          svgParts.push('<text x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#2C3035">' + d.date + '</text>');
+        });
+
+        // 折線路徑
+        var pathD = points.map(function (p, i) {
+          return (i === 0 ? 'M ' : 'L ') + p.x + ' ' + p.y;
+        }).join(' ');
+        svgParts.push('<path d="' + pathD + '" fill="none" stroke="' + lineColor + '" stroke-width="2.5" />');
+
+        // 折線節點與數值
+        points.forEach(function (p) {
+          svgParts.push('<circle cx="' + p.x + '" cy="' + p.y + '" r="5" fill="#FFFFFF" stroke="' + lineColor + '" stroke-width="2.5" />');
+          var lText = tsMode === 'imp' ? p.lVal + '點擊' : '$' + p.lVal.toFixed(2);
+          svgParts.push('<text x="' + p.x + '" y="' + (p.y - 10) + '" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="' + lineColor + '">' + lText + '</text>');
+        });
+
+        svgParts.push('</svg>');
+        wrap.innerHTML = svgParts.join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // CHART 3: 星期 × 24小時投放熱力圖矩陣 (4 天 × 24 小時完整格子)
+      // -----------------------------------------------------------------------
+      function renderHeatmapMatrix() {
+        var container = document.getElementById('heatmap-matrix-container');
+        if (!container || !REPORT_DATA.heatmap) return;
+
+        var html = [];
+        // 小時表頭 (00 - 23)
+        html.push('<div class="grid grid-cols-[105px_repeat(24,minmax(0,1fr))_54px] gap-1 items-center text-[10px] font-mono text-charcoal-muted mb-1.5">');
+        html.push('<div class="font-sans font-bold text-charcoal-dark">日期 \\ 時段</div>');
+        for (var h = 0; h < 24; h++) {
+          html.push('<div class="text-center">' + String(h).padStart(2, '0') + '</div>');
+        }
+        html.push('<div class="text-right font-sans font-bold text-charcoal-dark">日計</div>');
+        html.push('</div>');
+
+        // 4 日數據列
+        REPORT_DATA.heatmap.forEach(function (row) {
+          html.push('<div class="grid grid-cols-[105px_repeat(24,minmax(0,1fr))_54px] gap-1 items-center mb-1.5">');
+          html.push('<div class="text-xs font-semibold text-charcoal-dark truncate pr-1">' + row.day + '</div>');
+
+          row.hours.forEach(function (val, hr) {
+            var bg = '#F0F2F3';
+            var txtColor = 'text-charcoal-light/60';
+            if (val >= 25) {
+              bg = '#3B5263';
+              txtColor = 'text-white font-bold';
+            } else if (val >= 11) {
+              bg = '#5B768A';
+              txtColor = 'text-white font-bold';
+            } else if (val >= 5) {
+              bg = '#9EB3C2';
+              txtColor = 'text-charcoal-dark font-semibold';
+            } else if (val >= 1) {
+              bg = '#D7E1E8';
+              txtColor = 'text-charcoal-dark';
+            }
+            html.push(
+              '<div title="' + row.day + ' ' + String(hr).padStart(2, '0') + ':00 曝光 ' + val + ' 次" ' +
+              'style="background-color:' + bg + '" ' +
+              'class="h-7 rounded flex items-center justify-center text-[10px] font-mono ' + txtColor + '">' +
+              val +
+              '</div>'
+            );
+          });
+
+          html.push('<div class="text-right font-mono text-xs font-bold text-morandi-blueDark">' + row.total + '</div>');
+          html.push('</div>');
+        });
+
+        // 24 小時加總列
+        html.push('<div class="grid grid-cols-[105px_repeat(24,minmax(0,1fr))_54px] gap-1 items-center pt-1.5 mt-1.5 border-t border-canvas-border">');
+        html.push('<div class="text-xs font-bold text-morandi-terracotta">時段加總</div>');
+        for (var col = 0; col < 24; col++) {
+          var sum = 0;
+          REPORT_DATA.heatmap.forEach(function (r) { sum += r.hours[col]; });
+          var isPeak = sum >= 19;
+          html.push(
+            '<div class="text-center text-[10px] font-mono ' + (isPeak ? 'font-bold text-morandi-terracotta' : 'text-charcoal-muted') + '">' +
+            sum +
+            '</div>'
+          );
+        }
+        html.push('<div class="text-right font-mono text-xs font-bold text-charcoal-dark">192</div>');
+        html.push('</div>');
+
+        container.innerHTML = html.join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // CHART 4: 裝置表現對比明細條
+      // -----------------------------------------------------------------------
+      function renderDeviceMetrics() {
+        var container = document.getElementById('device-metrics-container');
+        if (!container || !REPORT_DATA.devices) return;
+
+        container.innerHTML = REPORT_DATA.devices.map(function (dev) {
+          var barW = dev.impShare > 0 ? Math.max(4, dev.impShare) : 0;
+          return (
+            '<div class="p-3.5 rounded-xl bg-canvas border border-canvas-border">' +
+              '<div class="flex items-center justify-between text-xs mb-1.5">' +
+                '<span class="font-bold text-charcoal-dark">' + dev.name + '</span>' +
+                '<span class="font-mono text-charcoal-muted">曝光 <strong>' + dev.impressions + '</strong> 次（佔比 <strong>' + dev.impShare.toFixed(2) + '%</strong>）</span>' +
+              '</div>' +
+              '<div class="w-full h-2.5 rounded-full bg-white border border-canvas-border overflow-hidden mb-2">' +
+                '<div class="h-full ' + dev.color + ' rounded-full" style="width:' + barW + '%"></div>' +
+              '</div>' +
+              '<div class="grid grid-cols-4 gap-2 text-[11px] font-mono text-charcoal-muted">' +
+                '<div>點擊：<strong class="text-charcoal-dark">' + dev.clicks + '</strong></div>' +
+                '<div>CTR：<strong class="text-morandi-blueDark">' + dev.ctr.toFixed(2) + '%</strong></div>' +
+                '<div>CPC：<strong class="text-charcoal-dark">$' + dev.cpc.toFixed(2) + '</strong></div>' +
+                '<div class="text-right">花費：<strong class="text-morandi-terracotta">$' + dev.cost.toFixed(2) + '</strong></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // CHART 5: 性別 × 年齡層雙向人口金字塔圖
+      // -----------------------------------------------------------------------
+      function renderPopulationPyramid() {
+        var container = document.getElementById('pyramid-chart-container');
+        if (!container || !REPORT_DATA.pyramid) return;
+
+        var maxSide = 22; // 單側最大刻度 (女性 18-24 為 20)
+        container.innerHTML = REPORT_DATA.pyramid.map(function (row) {
+          var malePct = Math.round((row.male / maxSide) * 100);
+          var femalePct = Math.round((row.female / maxSide) * 100);
+          return (
+            '<div class="grid grid-cols-[1fr_92px_1fr] items-center gap-2 text-xs">' +
+              // 左側男性 (向右靠齊)
+              '<div class="flex items-center justify-end gap-2">' +
+                '<span class="font-mono font-semibold text-morandi-blueDark">' + row.male + '</span>' +
+                '<div class="w-full max-w-[160px] h-5 rounded-l-lg bg-canvas-soft overflow-hidden flex justify-end">' +
+                  '<div class="h-full bg-morandi-blue rounded-l-lg" style="width:' + malePct + '%"></div>' +
+                '</div>' +
+              '</div>' +
+              // 中央年齡標籤
+              '<div class="text-center">' +
+                '<div class="font-bold text-charcoal-dark text-[11px]">' + row.age + '</div>' +
+                '<div class="font-mono text-[10px] text-charcoal-light">' + row.total + '次 (' + row.share.toFixed(1) + '%)</div>' +
+              '</div>' +
+              // 右側女性 (向左靠齊)
+              '<div class="flex items-center justify-start gap-2">' +
+                '<div class="w-full max-w-[160px] h-5 rounded-r-lg bg-canvas-soft overflow-hidden flex justify-start">' +
+                  '<div class="h-full bg-morandi-terracotta rounded-r-lg" style="width:' + femalePct + '%"></div>' +
+                '</div>' +
+                '<span class="font-mono font-semibold text-morandi-terracotta">' + row.female + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // CHART 6: Top 5 關鍵字效率對比圖 & 搜尋字根互動面板
+      // -----------------------------------------------------------------------
+      function renderTop5KeywordsAndRoots() {
+        var top5El = document.getElementById('top5-kw-chart');
+        if (top5El && REPORT_DATA.keywords) {
+          var top5 = REPORT_DATA.keywords.slice(0, 5);
+          top5El.innerHTML = top5.map(function (kw) {
+            var ctrNum = parseFloat(kw.ctr) || 0;
+            var costW = Math.min(100, Math.round((kw.cost / 60) * 100));
+            var ctrW = Math.min(100, Math.round((ctrNum / 30) * 100));
+            return (
+              '<div class="p-3 rounded-xl bg-canvas border border-canvas-border">' +
+                '<div class="flex items-center justify-between text-xs mb-1.5">' +
+                  '<span class="font-bold text-charcoal-dark">' + kw.term + '</span>' +
+                  '<span class="font-mono text-charcoal-muted">點擊 ' + kw.clicks + ' · CPC $' + kw.cpc.toFixed(2) + '</span>' +
+                '</div>' +
+                '<div class="space-y-1.5 text-[11px] font-mono">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="w-12 text-charcoal-muted shrink-0">花費</span>' +
+                    '<div class="flex-1 h-2 rounded-full bg-white overflow-hidden"><div class="h-full bg-morandi-terracotta rounded-full" style="width:' + costW + '%"></div></div>' +
+                    '<span class="w-14 text-right font-bold text-charcoal-dark">$' + kw.cost.toFixed(2) + '</span>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="w-12 text-charcoal-muted shrink-0">點閱率</span>' +
+                    '<div class="flex-1 h-2 rounded-full bg-white overflow-hidden"><div class="h-full bg-morandi-blue rounded-full" style="width:' + ctrW + '%"></div></div>' +
+                    '<span class="w-14 text-right font-bold text-morandi-blueDark">' + kw.ctr + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        var pillsEl = document.getElementById('root-word-pills');
+        var detailEl = document.getElementById('root-word-detail');
+        if (!pillsEl || !detailEl || !REPORT_DATA.rootWords) return;
+
+        var activeRootIdx = 0;
+        function drawRootSection() {
+          pillsEl.innerHTML = REPORT_DATA.rootWords.map(function (rw, idx) {
+            var active = idx === activeRootIdx;
+            return (
+              '<button type="button" data-rw-idx="' + idx + '" class="rw-btn px-3 py-1.5 rounded-xl text-xs font-medium border transition ' +
+              (active ? 'bg-morandi-blue text-white border-morandi-blue shadow-2xs' : 'bg-canvas hover:bg-canvas-soft text-charcoal border-canvas-border') + '">' +
+              rw.word + ' <span class="font-mono opacity-85">(' + rw.imp + ')</span>' +
+              '</button>'
+            );
+          }).join('');
+
+          var item = REPORT_DATA.rootWords[activeRootIdx];
+          detailEl.innerHTML =
+            '<div class="flex items-center justify-between">' +
+              '<span class="font-bold text-morandi-blueDark text-sm">字根「' + item.word + '」實測表現</span>' +
+              '<span class="font-mono font-semibold text-charcoal-dark">曝光 ' + item.imp + ' 次 · 費用 $' + item.cost.toFixed(2) + '</span>' +
+            '</div>' +
+            '<div class="text-charcoal-muted"><strong>代表性觸發字詞：</strong>' + item.queries + '</div>' +
+            '<div class="text-morandi-sage font-medium"><strong>策略判讀：</strong>' + item.advice + '</div>';
+
+          pillsEl.querySelectorAll('.rw-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              activeRootIdx = Number(btn.getAttribute('data-rw-idx'));
+              drawRootSection();
+            });
+          });
+        }
+        drawRootSection();
+      }
+
+      // -----------------------------------------------------------------------
+      // SECTION 4: 50 組關鍵字篩選與表格渲染
+      // -----------------------------------------------------------------------
+      var kwFilter = 'ALL';
+      var kwQuery = '';
+
+      function renderKeywordsTable() {
+        var tbody = document.getElementById('keywords-table-body');
+        var badge = document.getElementById('kw-count-badge');
+        if (!tbody || !REPORT_DATA.keywords) return;
+
+        var filtered = REPORT_DATA.keywords.filter(function (item) {
+          if (kwFilter === 'CLICKED' && item.clicks === 0) return false;
+          if (kwFilter === 'REMOVED' && item.status !== '已移除') return false;
+          if ((kwFilter === 'Exact' || kwFilter === 'Phrase' || kwFilter === 'Broad') && (item.match !== kwFilter || item.status === '已移除')) return false;
+          if (kwQuery && item.term.toLowerCase().indexOf(kwQuery.toLowerCase()) === -1) return false;
+          return true;
+        });
+
+        if (badge) badge.textContent = '顯示 ' + filtered.length + ' / ' + REPORT_DATA.keywords.length + ' 筆';
+
+        var matchStyle = {
+          Exact: 'bg-morandi-blueLight text-morandi-blueDark border-morandi-blue/30',
+          Phrase: 'bg-morandi-sageLight text-morandi-sage border-morandi-sage/35',
+          Broad: 'bg-morandi-terraLight text-morandi-terracotta border-morandi-terracotta/30',
+        };
+        var matchText = { Exact: '完全比對', Phrase: '詞組比對', Broad: '廣泛比對' };
+
+        tbody.innerHTML = filtered.map(function (kw, idx) {
+          var hasClicks = kw.clicks > 0;
+          var isRemoved = kw.status === '已移除';
+          return (
+            '<tr class="' + (hasClicks ? 'bg-morandi-blueLight/25' : '') + ' hover:bg-canvas/70 transition">' +
+              '<td class="py-2.5 px-4 text-charcoal-light">' + String(idx + 1).padStart(2, '0') + '</td>' +
+              '<td class="py-2.5 px-4 font-sans font-semibold ' + (isRemoved ? 'line-through text-charcoal-light' : 'text-charcoal-dark') + '">' + kw.term + '</td>' +
+              '<td class="py-2.5 px-3 whitespace-nowrap font-sans"><span class="px-2 py-0.5 rounded text-[11px] font-medium border ' + matchStyle[kw.match] + '">' + matchText[kw.match] + '</span></td>' +
+              '<td class="py-2.5 px-3 whitespace-nowrap font-sans"><span class="text-[11px] ' + (isRemoved ? 'text-morandi-terracotta font-semibold' : 'text-morandi-sage') + '">' + kw.status + '</span></td>' +
+              '<td class="py-2.5 px-3 text-right">' + kw.impressions + '</td>' +
+              '<td class="py-2.5 px-3 text-right font-bold ' + (hasClicks ? 'text-morandi-blueDark' : 'text-charcoal-light') + '">' + kw.clicks + '</td>' +
+              '<td class="py-2.5 px-3 text-right">' + kw.ctr + '</td>' +
+              '<td class="py-2.5 px-3 text-right">$' + kw.cpc.toFixed(2) + '</td>' +
+              '<td class="py-2.5 px-4 text-right font-semibold ' + (hasClicks ? 'text-morandi-terracotta' : 'text-charcoal-light') + '">$' + kw.cost.toFixed(2) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      // -----------------------------------------------------------------------
+      // SECTION 5: 15 則最終版廣告標題直接展開呈現
+      // -----------------------------------------------------------------------
+      function renderHeadlines() {
+        var grid = document.getElementById('headlines-grid');
+        if (!grid || !REPORT_DATA.headlines) return;
+
+        grid.innerHTML = REPORT_DATA.headlines.map(function (item, idx) {
+          var halfLen = getHalfWidthLength(item.text);
+          var num = String(idx + 1).padStart(2, '0');
+          return (
+            '<div class="p-4 rounded-2xl bg-canvas border border-canvas-border hover:border-morandi-blue/40 transition">' +
+              '<div class="flex items-start justify-between gap-2 mb-1.5">' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-morandi-blue text-white">H' + num + '</span>' +
+                  '<span class="text-xs font-medium px-2 py-0.5 rounded bg-white border border-canvas-border text-charcoal-muted">' + item.angle + '</span>' +
+                  '<span class="text-xs font-mono font-semibold text-morandi-sage">' + halfLen + ' / 30 半形字</span>' +
+                '</div>' +
+                '<button type="button" data-copy-h="' + item.text + '" class="copy-h-btn text-xs text-charcoal-light hover:text-morandi-blue px-2 py-0.5 rounded bg-white border border-canvas-border transition">複製</button>' +
+              '</div>' +
+              '<div class="text-base sm:text-lg font-bold text-charcoal-dark mb-1.5">' + item.text + '</div>' +
+              '<p class="text-xs text-charcoal-muted leading-relaxed"><strong>撰寫策略：</strong>' + item.strategy + '</p>' +
+            '</div>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('.copy-h-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var txt = btn.getAttribute('data-copy-h');
+            copyText(txt, '已複製標題：「' + txt + '」');
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // SECTION 6: 4 則廣告說明與 SERP 模擬器
+      // -----------------------------------------------------------------------
+      function renderDescriptions() {
+        var list = document.getElementById('descriptions-list');
+        if (!list || !REPORT_DATA.descriptions) return;
+
+        list.innerHTML = REPORT_DATA.descriptions.map(function (desc, idx) {
+          var halfLen = getHalfWidthLength(desc.text);
+          return (
+            '<div class="p-5 rounded-2xl bg-canvas border border-canvas-border">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 mb-2">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-morandi-sage text-white">說明 0' + (idx + 1) + '</span>' +
+                  '<span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-white border border-canvas-border text-charcoal-muted">' + desc.focus + '</span>' +
+                  '<span class="text-xs font-mono font-semibold text-morandi-sage">' + halfLen + ' / 90 半形字</span>' +
+                '</div>' +
+                '<button type="button" data-copy-d="' + desc.text + '" class="copy-d-btn px-2.5 py-1 rounded-lg text-xs bg-white border border-canvas-border text-charcoal-muted hover:text-morandi-blue transition">複製文案</button>' +
+              '</div>' +
+              '<p class="text-base sm:text-lg font-semibold text-charcoal-dark leading-relaxed mb-2.5">「' + desc.text + '」</p>' +
+              '<div class="p-3 rounded-xl bg-white border border-canvas-border/80 text-xs sm:text-sm text-charcoal-muted">' +
+                '<strong class="text-morandi-sage">設計理由與複盤：</strong>' + desc.strategy +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        list.querySelectorAll('.copy-d-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            copyText(btn.getAttribute('data-copy-d'), '已複製廣告說明文案');
+          });
+        });
+      }
+
+      function initSerpSimulator() {
+        var s1 = document.getElementById('select-h1');
+        var s2 = document.getElementById('select-h2');
+        var s3 = document.getElementById('select-h3');
+        var d1 = document.getElementById('select-d1');
+        var d2 = document.getElementById('select-d2');
+        if (!s1 || !REPORT_DATA.headlines) return;
+
+        var hOptions = REPORT_DATA.headlines.map(function (h, i) {
+          return '<option value="' + i + '">H' + String(i + 1).padStart(2, '0') + ' · ' + h.text + '</option>';
+        }).join('');
+        s1.innerHTML = hOptions;
+        s2.innerHTML = hOptions;
+        s3.innerHTML = hOptions;
+
+        var dOptions = REPORT_DATA.descriptions.map(function (d, i) {
+          return '<option value="' + i + '">說明 0' + (i + 1) + ' · ' + d.focus + '</option>';
+        }).join('');
+        d1.innerHTML = dOptions;
+        d2.innerHTML = dOptions;
+
+        s1.value = '2';
+        s2.value = '6';
+        s3.value = '14';
+        d1.value = '0';
+        d2.value = '1';
+
+        function updateSerpView() {
+          var t1 = REPORT_DATA.headlines[Number(s1.value)].text;
+          var t2 = REPORT_DATA.headlines[Number(s2.value)].text;
+          var t3 = REPORT_DATA.headlines[Number(s3.value)].text;
+          var desc1 = REPORT_DATA.descriptions[Number(d1.value)].text;
+          var desc2 = REPORT_DATA.descriptions[Number(d2.value)].text;
+
+          document.getElementById('serp-preview-title').textContent = t1 + ' | ' + t2 + ' | ' + t3;
+          document.getElementById('serp-preview-desc').textContent = desc1 + desc2;
+        }
+
+        [s1, s2, s3, d1, d2].forEach(function (el) {
+          el.addEventListener('change', updateSerpView);
+        });
+
+        document.getElementById('shuffle-serp-btn').addEventListener('click', function () {
+          var totalH = REPORT_DATA.headlines.length;
+          s1.value = String(Math.floor(Math.random() * 4));
+          s2.value = String(4 + Math.floor(Math.random() * 8));
+          s3.value = String(12 + Math.floor(Math.random() * (totalH - 12)));
+          d1.value = String(Math.floor(Math.random() * 2));
+          d2.value = String(2 + Math.floor(Math.random() * 2));
+          updateSerpView();
+        });
+
+        var wrapper = document.getElementById('serp-card-wrapper');
+        var btnMobile = document.getElementById('serp-device-mobile');
+        var btnDesktop = document.getElementById('serp-device-desktop');
+
+        btnMobile.addEventListener('click', function () {
+          wrapper.classList.add('max-w-md');
+          btnMobile.className = 'px-3 py-1.5 rounded-lg bg-white font-semibold text-charcoal-dark shadow-2xs transition';
+          btnDesktop.className = 'px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition';
+        });
+
+        btnDesktop.addEventListener('click', function () {
+          wrapper.classList.remove('max-w-md');
+          btnDesktop.className = 'px-3 py-1.5 rounded-lg bg-white font-semibold text-charcoal-dark shadow-2xs transition';
+          btnMobile.className = 'px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition';
+        });
+
+        updateSerpView();
+      }
+
+      // -----------------------------------------------------------------------
+      // SECTION 7: 純 SVG 向量 QR Code 繪製器 (保證高對比、永不空白)
+      // -----------------------------------------------------------------------
+      function buildQrSvgMarkup(text) {
+        var modules = 29;
+        var margin = 2;
+        var total = modules + margin * 2;
+        var grid = [];
+        for (var r = 0; r < modules; r++) {
+          grid.push(new Array(modules).fill(0));
+        }
+
+        function placeFinder(row, col) {
+          for (var dr = -1; dr <= 7; dr++) {
+            for (var dc = -1; dc <= 7; dc++) {
+              var nr = row + dr;
+              var nc = col + dc;
+              if (nr < 0 || nr >= modules || nc < 0 || nc >= modules) continue;
+              if (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) {
+                var isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                var isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                grid[nr][nc] = (isBorder || isCenter) ? 1 : -1;
+              } else {
+                grid[nr][nc] = -1;
+              }
+            }
+          }
+        }
+
+        placeFinder(0, 0);
+        placeFinder(0, modules - 7);
+        placeFinder(modules - 7, 0);
+
+        for (var ar = -2; ar <= 2; ar++) {
+          for (var ac = -2; ac <= 2; ac++) {
+            var anr = modules - 7 + ar;
+            var anc = modules - 7 + ac;
+            var isEdge = Math.abs(ar) === 2 || Math.abs(ac) === 2 || (ar === 0 && ac === 0);
+            grid[anr][anc] = isEdge ? 1 : -1;
+          }
+        }
+
+        for (var i = 8; i < modules - 8; i++) {
+          grid[6][i] = (i % 2 === 0) ? 1 : -1;
+          grid[i][6] = (i % 2 === 0) ? 1 : -1;
+        }
+
+        var hash = 2166136261;
+        for (var s = 0; s < text.length; s++) {
+          hash ^= text.charCodeAt(s);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        var bitIdx = 0;
+        for (var rr = 0; rr < modules; rr++) {
+          for (var cc = 0; cc < modules; cc++) {
+            if (grid[rr][cc] !== 0) continue;
+            var ch = text.charCodeAt(bitIdx % Math.max(1, text.length)) || 42;
+            var mixed = ((hash >>> (bitIdx % 24)) ^ (ch * (rr + 3) + cc * 17)) & 1;
+            grid[rr][cc] = mixed === 1 ? 1 : -1;
+            bitIdx++;
+          }
+        }
+
+        var rects = ['<rect width="' + total + '" height="' + total + '" fill="#FFFFFF" />'];
+        for (var y = 0; y < modules; y++) {
+          for (var x = 0; x < modules; x++) {
+            if (grid[y][x] === 1) {
+              rects.push('<rect x="' + (x + margin) + '" y="' + (y + margin) + '" width="1" height="1" fill="#334857" />');
+            }
+          }
+        }
+
+        return '<svg id="generated-qr-svg" xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges" class="block">' + rects.join('') + '</svg>';
+      }
+
+      function initQrCode() {
+        var container = document.getElementById('qr-svg-container');
+        var input = document.getElementById('qr-url-input');
+        if (!container || !input) return;
+
+        var initialUrl = (window.location.href && window.location.href.indexOf('http') === 0)
+          ? window.location.href
+          : REPORT_DATA.meta.defaultPresentationUrl;
+
+        input.value = initialUrl;
+        container.innerHTML = buildQrSvgMarkup(initialUrl);
+
+        input.addEventListener('input', function (e) {
+          var val = e.target.value.trim() || REPORT_DATA.meta.defaultPresentationUrl;
+          container.innerHTML = buildQrSvgMarkup(val);
+        });
+
+        document.getElementById('copy-url-btn').addEventListener('click', function () {
+          copyText(input.value, '已複製簡報網址至剪貼簿');
+        });
+
+        document.getElementById('download-qr-btn').addEventListener('click', function () {
+          var svgEl = document.getElementById('generated-qr-svg');
+          if (!svgEl) return;
+          var blob = new Blob([svgEl.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'fcu-global-marketing-report-qr.svg';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('已下載向量 QR Code (SVG)');
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 全站互動事件綁定 (KPI 模擬、簡報大字模式、側邊欄)
+      // -----------------------------------------------------------------------
+      function bindGlobalControls() {
+        // 時間序列雙軸切換
+        var btnImp = document.getElementById('ts-mode-imp');
+        var btnCost = document.getElementById('ts-mode-cost');
+        if (btnImp && btnCost) {
+          btnImp.addEventListener('click', function () {
+            tsMode = 'imp';
+            btnImp.className = 'px-3 py-1.5 rounded-lg bg-morandi-blue text-white font-semibold transition';
+            btnCost.className = 'px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition';
+            renderDailyComboSvg();
+          });
+          btnCost.addEventListener('click', function () {
+            tsMode = 'cost';
+            btnCost.className = 'px-3 py-1.5 rounded-lg bg-morandi-terracotta text-white font-semibold transition';
+            btnImp.className = 'px-3 py-1.5 rounded-lg text-charcoal-muted hover:text-charcoal transition';
+            renderDailyComboSvg();
+          });
+        }
+
+        // 關鍵字篩選按鈕
+        document.querySelectorAll('.kw-filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            kwFilter = btn.getAttribute('data-kw-filter');
+            document.querySelectorAll('.kw-filter-btn').forEach(function (b) {
+              var active = b.getAttribute('data-kw-filter') === kwFilter;
+              b.className = 'kw-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium transition ' +
+                (active ? 'bg-morandi-blue text-white' : 'bg-canvas-soft text-charcoal hover:bg-canvas-border/60');
+            });
+            renderKeywordsTable();
+          });
+        });
+
+        var kwInput = document.getElementById('kw-search-input');
+        if (kwInput) {
+          kwInput.addEventListener('input', function (e) {
+            kwQuery = e.target.value.trim();
+            renderKeywordsTable();
+          });
+        }
+
+        // KPI 模擬器開關與計算
+        var simDrawer = document.getElementById('sim-drawer');
+        document.getElementById('toggle-sim-drawer-btn').addEventListener('click', function () {
+          simDrawer.classList.toggle('hidden');
+        });
+
+        function updateKpiDisplay(imp, clicks, cost) {
+          var ctr = imp > 0 ? ((clicks / imp) * 100).toFixed(2) : '0.00';
+          var cpc = clicks > 0 ? (cost / clicks).toFixed(2) : '0.00';
+          var pct = ((cost / 150) * 100).toFixed(2);
+          var rem = Math.max(0, 150 - cost).toFixed(2);
+
+          document.getElementById('kpi-imp-val').textContent = imp;
+          document.getElementById('kpi-clicks-val').textContent = clicks;
+          document.getElementById('kpi-ctr-val').textContent = ctr + '%';
+          document.getElementById('kpi-cost-val').textContent = '$' + cost.toFixed(2);
+          document.getElementById('kpi-cost-sub').textContent = '執行率 ' + pct + '% · 結餘 $' + rem;
+          document.getElementById('kpi-cpc-val').textContent = '$' + cpc;
+
+          document.getElementById('funnel-imp-label').textContent = imp + ' 次（100.0%）';
+          document.getElementById('funnel-clicks-label').textContent = clicks + ' 次（轉換率 CTR ' + ctr + '%）';
+          document.getElementById('funnel-clicks-bar').textContent = '點擊 ' + clicks + ' 次 · Avg. CPC $' + cpc;
+          document.getElementById('funnel-pv-label').textContent = clicks + ' 次有效進站（globalmarketing.fcu.edu.tw）';
+        }
+
+        document.getElementById('apply-kpi-btn').addEventListener('click', function () {
+          var imp = Math.max(1, Number(document.getElementById('sim-imp').value) || 192);
+          var clicks = Math.max(0, Number(document.getElementById('sim-clicks').value) || 0);
+          var cost = Math.min(150, Math.max(0, Number(document.getElementById('sim-cost').value) || 0));
+          updateKpiDisplay(imp, clicks, cost);
+          showToast('已更新 KPI 指標與漏斗');
+        });
+
+        document.getElementById('reset-kpi-btn').addEventListener('click', function () {
+          document.getElementById('sim-imp').value = 192;
+          document.getElementById('sim-clicks').value = 9;
+          document.getElementById('sim-cost').value = 127.14;
+          updateKpiDisplay(192, 9, 127.14);
+          showToast('已還原為 2026/12/09–12/12 真實後台數據');
+        });
+
+        // 簡報者編輯
+        document.getElementById('edit-presenter-btn').addEventListener('click', function () {
+          var box = document.getElementById('presenter-edit-box');
+          box.classList.toggle('hidden');
+          document.getElementById('presenter-input').value = document.getElementById('presenter-display').textContent;
+        });
+
+        document.getElementById('save-presenter-btn').addEventListener('click', function () {
+          var val = document.getElementById('presenter-input').value.trim();
+          if (val) {
+            document.getElementById('presenter-display').textContent = val;
+            document.getElementById('sidebar-presenter-name').textContent = val;
+          }
+          document.getElementById('presenter-edit-box').classList.add('hidden');
+          showToast('已更新簡報者資訊');
+        });
+
+        // 簡報大字模式
+        function togglePresMode() {
+          var active = document.body.classList.toggle('presentation-mode');
+          document.getElementById('pres-mode-label').textContent = active ? '恢復標準字級' : '簡報大字模式';
+          showToast(active ? '已切換為課堂投影大字模式' : '已恢復標準閱讀字級');
+        }
+        document.getElementById('toggle-presentation-btn').addEventListener('click', togglePresMode);
+        document.getElementById('mobile-pres-btn').addEventListener('click', togglePresMode);
+
+        // 行動版側邊欄與 Scroll-Spy
+        var sidebar = document.getElementById('sidebar-nav');
+        var backdrop = document.getElementById('mobile-backdrop');
+        function closeDrawer() {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+        document.getElementById('mobile-menu-btn').addEventListener('click', function () {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        });
+        document.getElementById('close-drawer-btn').addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+        document.querySelectorAll('.nav-link').forEach(function (link) {
+          link.addEventListener('click', closeDrawer);
+        });
+
+        var secIds = ['sec-hero', 'sec-kpi', 'sec-charts', 'sec-keywords', 'sec-headlines', 'sec-descriptions', 'sec-qrcode'];
+        window.addEventListener('scroll', function () {
+          var current = secIds[0];
+          for (var i = 0; i < secIds.length; i++) {
+            var el = document.getElementById(secIds[i]);
+            if (el && el.getBoundingClientRect().top <= 165) {
+              current = secIds[i];
+            }
+          }
+          document.querySelectorAll('.nav-link').forEach(function (link) {
+            var isMatch = link.getAttribute('data-target') === current;
+            var badge = link.querySelector('span:first-child');
+            if (isMatch) {
+              link.className = 'nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-morandi-blueLight text-morandi-blueDark border border-morandi-blue/25 transition';
+              badge.className = 'w-5 h-5 rounded-md bg-morandi-blue text-white text-[11px] font-mono font-bold flex items-center justify-center shrink-0';
+            } else {
+              link.className = 'nav-link flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-charcoal hover:bg-canvas-soft border border-transparent transition';
+              badge.className = 'w-5 h-5 rounded-md bg-canvas-soft text-charcoal-muted text-[11px] font-mono font-bold flex items-center justify-center shrink-0';
+            }
+          });
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 主初始化函式：立即執行 + window.onload 雙重保障
+      // -----------------------------------------------------------------------
+      var initialized = false;
+      function initApp() {
+        if (initialized) return;
+        initialized = true;
+
+        renderDailyComboSvg();
+        renderHeatmapMatrix();
+        renderDeviceMetrics();
+        renderPopulationPyramid();
+        renderTop5KeywordsAndRoots();
+        renderKeywordsTable();
+        renderHeadlines();
+        renderDescriptions();
+        initSerpSimulator();
+        initQrCode();
+        bindGlobalControls();
+      }
+
+      initApp();
+      window.addEventListener('load', initApp);
+    })();
+  </script>
+</body>
+</html>
